@@ -1,0 +1,88 @@
+id: claim_denied_as_routine_services_not_covered
+scenario_number: 40
+name: "Claim denied as routine services not covered"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Was the claim denied as “Routine services not covered”?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": ENDING_QUESTIONS
+  Q3:
+    text: "Is there a specific reason for the denial?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    next: Q4
+  Q4:
+    text: "Does the diagnosis code start with ‘Z’?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "Was the claim assigned to the coding team for review?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": Q15
+  Q6:
+    text: "Did the coding team confirm the diagnosis code is routine?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "Did the coding team provide a corrected diagnosis code?"
+    flow: yes_no
+    condition: "If Q5 = Yes"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "Was the corrected claim submitted within timely filing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "If the denial is correct and service is not covered under patient benefit plan, should the patient be billed?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    next: Q10
+  Q10:
+    text: "If coding review resulted in corrected claim, was the claim submitted?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q11
+  Q11:
+    text: "If the claim was denied incorrectly, can it be reprocessed?"
+    flow: linear
+    condition: "If Q2 = Yes AND Q6 = No"
+    next: Q12
+  Q12:
+    text: "What is the time limit to submit a corrected claim?"
+    flow: linear
+    condition: "If Q10 = Yes"
+    next: Q13
+  Q13:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q11 = Yes OR appeal required"
+    next: Q14
+  Q14:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q11 = Yes OR appeal required"
+    next: Q15
+  Q15:
+    text: "Send the claim to coding team?"
+    flow: linear
+    condition: "If Q5=No"
+    next: ENDING_QUESTIONS

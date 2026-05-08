@@ -1,0 +1,55 @@
+id: claim_denied_as_the_patient_enrolled_in_hospice
+scenario_number: 19
+name: "Claim denied as the patient enrolled in hospice"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "May I have the start and end date of hospice enrollment?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Check if the Date of Service (DOS) falls within the hospice enrollment period"
+    flow: branching
+    options: [DOS Outside Hospice Enrollment, DOS Within Hospice Enrollment]
+    branches:
+      "DOS Outside Hospice Enrollment": Q7
+      "DOS Within Hospice Enrollment": Q4
+  Q4:
+    text: "If DOS is within hospice enrollment, are hospice details available?"
+    flow: branching
+    condition: "If Q3 = DOS Within Hospice Enrollment"
+    options: [Yes, No]
+    branches:
+      "Yes": Q5
+      "No": ENDING_QUESTIONS
+  Q5:
+    text: "Check if the patient has Medicare coverage"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "If yes, may I have the Medicare number to bill the claim with the GW modifier?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "Could you please send the claim back for reprocessing since the patient was not enrolled in hospice on DOS?"
+    flow: yes_no
+    condition: "If Q3 = DOS Outside Hospice Enrollment"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: ENDING_QUESTIONS

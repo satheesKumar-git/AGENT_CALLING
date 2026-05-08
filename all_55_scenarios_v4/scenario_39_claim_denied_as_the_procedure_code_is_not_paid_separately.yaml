@@ -1,0 +1,102 @@
+id: claim_denied_as_the_procedure_code_is_not_paid_separately
+scenario_number: 39
+name: "Claim denied as the procedure code is not paid separately"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the primary CPT code associated with this procedure?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Did the representative provide the primary CPT code?"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": Q10
+  Q4:
+    text: "Are both the primary and denied CPT codes billed on the same claim form?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": Q7
+  Q5:
+    text: "Could you please reprocess the claim as the CPT is already billed with the primary CPT?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the time limit to submit a corrected claim?"
+    flow: linear
+    condition: "If Q4 = No OR Q3 = No"
+    next: Q8
+  Q8:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q4 = No OR Q3 = No"
+    next: Q9
+  Q9:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q4 = No OR Q3 = No"
+    next: Q10
+  Q10:
+    text: "Was the claim assigned to the coding team to identify the correct primary CPT code?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q11
+      "no": Q17
+  Q11:
+    text: "Did the coding team confirm the correct primary CPT code?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "Was the identified CPT available in the system?"
+    flow: yes_no
+    condition: "If Q11 = Yes"
+    branches:
+      "no": Q13
+      "yes": ENDING_QUESTIONS
+  Q13:
+    text: "If not available, was the CPT created and both codes resubmitted?"
+    flow: linear
+    condition: "If Q12 = No"
+    next: Q14
+  Q14:
+    text: "Was a modifier required for the denied CPT?"
+    flow: linear
+    condition: "If Q5 = Yes OR Q11 = Yes"
+    next: Q15
+  Q15:
+    text: "Were supporting documents sent along with the claim?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q16
+  Q16:
+    text: "Was the bundled CPT eventually paid after reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes OR Q11 = Yes"
+    next: Q17
+  Q17:
+    text: "Send the claim to coding to review?"
+    flow: linear
+    condition: "If Q10=No"
+    next: ENDING_QUESTIONS

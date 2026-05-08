@@ -1,0 +1,108 @@
+id: no_claim_on_file
+scenario_number: 4
+name: "No Claim on File"
+category: no_claim
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim submitted?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: 'Reason for "Claim Not on File"'
+    flow: branching
+    options: [Invalid Payer ID, Incorrect Mailing Address, Incorrect Fax#, Incorrect Payer, Patient Not Active – No Active Payer, Incorrect Member Info, Wrong Location, Other]
+    branches:
+      "Invalid Payer ID": Q3
+      "Incorrect Mailing Address": Q4
+      "Incorrect Fax#": Q6
+      "Incorrect Payer": Q8
+      "Patient Not Active – No Active Payer": Q10
+      "Incorrect Member Info": Q13
+      "Wrong Location": Q15
+      "Other": Q17
+  Q3:
+    text: "Can you confirm the correct Payer ID?"
+    flow: linear
+    condition: "If Q2 = Invalid Payer ID"
+    next: Q4
+  Q4:
+    text: "Please provide the correct mailing address."
+    flow: linear
+    condition: "If Q2 = Incorrect Mailing Address"
+    next: Q5
+  Q5:
+    text: "Is this address specific to the provider or state?"
+    flow: linear
+    condition: "If Q2 = Incorrect Mailing Address"
+    next: Q6
+  Q6:
+    text: "Please provide the correct fax number."
+    flow: linear
+    condition: "If Q2 = Incorrect Fax#"
+    next: Q7
+  Q7:
+    text: "Is this fax number used for all claim types?"
+    flow: linear
+    condition: "If Q2 = Incorrect Fax#"
+    next: Q8
+  Q8:
+    text: "Please specify the correct payer."
+    flow: linear
+    condition: "If Q2 = Incorrect Payer"
+    next: Q9
+  Q9:
+    text: "Provide the payer submission details (Payer ID / Address)"
+    flow: linear
+    condition: "If Q2 = Incorrect Payer"
+    next: Q10
+  Q10:
+    text: "Is the patient active for the Date of Service (DOS)?"
+    flow: linear
+    condition: "If Q2 = Patient Not Active – No Active Payer"
+    next: Q11
+  Q11:
+    text: "Is there an alternate active policy?"
+    flow: yes_no
+    condition: "If Q2 = Patient Not Active – No Active Payer"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "Please provide the alternate payer details"
+    flow: linear
+    condition: "If Q11 = Yes"
+    next: Q13
+  Q13:
+    text: "Which member detail is incorrect?"
+    flow: linear
+    condition: "If Q2 = Incorrect Member Info"
+    options: [Name, DOB, Member ID, Address]
+    next: Q14
+  Q14:
+    text: "Please provide the corrected member information"
+    flow: linear
+    condition: "If Q2 = Incorrect Member Info"
+    next: Q15
+  Q15:
+    text: "Please specify the correct claim submission location"
+    flow: linear
+    condition: "If Q2 = Wrong Location"
+    next: Q16
+  Q16:
+    text: "Is this location specific to a plan or provider type?"
+    flow: linear
+    condition: "If Q2 = Wrong Location"
+    next: Q17
+  Q17:
+    text: "Please specify the issue"
+    flow: linear
+    condition: "If Q2 = Other"
+    next: Q18
+  Q18:
+    text: "What is the timely filing limit for this claim?"
+    flow: linear
+    condition: "If Q2 = Invalid Payer ID OR Incorrect Mailing Address OR Incorrect Fax# OR Incorrect Member Info OR Wrong Location"
+    next: ENDING_QUESTIONS

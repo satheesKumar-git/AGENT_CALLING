@@ -1,0 +1,79 @@
+id: claim_denied_as_this_is_a_work_related_injury_illness_and_thus_the_liability_of_
+scenario_number: 32
+name: "Claim denied as this is a work-related injury/illness and thus the liability of the Worker's Compensation Carrier"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Could you please confirm whether this denial is related to a work-related injury or illness?"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": ENDING_QUESTIONS
+  Q4:
+    text: "Could you please provide the Worker’s Compensation insurance details?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "Does the representative have the Worker’s Compensation carrier details?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": Q7
+  Q6:
+    text: "What is the name, policy ID, payer ID, and mailing address of the Worker’s Compensation carrier?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "If the rep does not have Worker’s Compensation information, did you find any WC insurance in system or payment history?"
+    flow: linear
+    condition: "If Q5 = No"
+    next: Q8
+  Q8:
+    text: "Is the submitted DX & CPT code related to a work-related injury/illness?"
+    flow: yes_no
+    branches:
+      "no": Q9
+      "yes": ENDING_QUESTIONS
+  Q9:
+    text: "Can you please reprocess the claim as the DX/CPT is not work-related?"
+    flow: yes_no
+    condition: "If Q8 = No"
+    branches:
+      "yes": Q10
+      "no": ENDING_QUESTIONS
+  Q10:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q9 = Yes"
+    next: Q11
+  Q11:
+    text: "If the representative refuses to reprocess, please confirm the appeal mailing address or Fax# to send medical records proving this is not a work-related injury."
+    flow: linear
+    condition: "If Q9 = No AND Q8 = No"
+    next: Q12
+  Q12:
+    text: "What is the time limit to send the appeal?"
+    flow: linear
+    condition: "If Q9 = No AND Q8 = No"
+    next: Q13
+  Q13:
+    text: "If the denial is correct and WC details are unavailable, should we contact the patient to obtain Worker’s Compensation information?"
+    flow: linear
+    condition: "If Q3 = Yes AND Q4 = No and Q7 = No"
+    next: ENDING_QUESTIONS

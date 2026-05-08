@@ -1,0 +1,49 @@
+id: claim_denied_as_the_date_of_death_precedes_the_date_of_service
+scenario_number: 52
+name: "Claim denied as the date of death precedes the date of service"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the patient’s date of death?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Check if DOS lies before, on the same date, or after the date of death"
+    flow: linear
+    options: [Before DOD, On Same Date, After DOD]
+    next: Q4
+  Q4:
+    text: "What is the next action for this claim?"
+    flow: branching
+    options: [Reprocess, Corrected Claim, Appeal]
+    branches:
+      "Reprocess": ENDING_QUESTIONS
+      "Corrected Claim": Q6
+      "Appeal": Q7
+  Q5:
+    text: "What is the TAT for the selected action?"
+    flow: linear
+    condition: "If Q4 = Reprocess or Corrected Claim or Appeal"
+    next: Q6
+  Q6:
+    text: "What is the time limit to submit a corrected claim?"
+    flow: linear
+    condition: "If Q4 = Corrected Claim"
+    next: Q7
+  Q7:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q4 = Appeal"
+    next: Q8
+  Q8:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q4 = Appeal"
+    next: ENDING_QUESTIONS

@@ -1,0 +1,80 @@
+id: claim_denied_as_the_diagnosis_code_is_invalid_for_the_date_of_service
+scenario_number: 23
+name: "Claim denied as the diagnosis code is invalid for the date of service"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Could you please confirm which diagnosis code is invalid for the date of service?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "Has this DX/CPT combination been paid previously?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": Q7
+  Q5:
+    text: "Can you please reprocess the claim as payment was received for the same CPT & DX?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q4 = No"
+    next: Q8
+  Q8:
+    text: "What is the fax number or mailing address to send an appeal?"
+    flow: linear
+    condition: "If Q4 = No"
+    next: Q9
+  Q9:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q4 = No"
+    next: Q10
+  Q10:
+    text: "Has this denial been assigned to the coding team for review?"
+    flow: yes_no
+    branches:
+      "yes": Q11
+      "no": Q14
+  Q11:
+    text: "Did the coding team confirm if the diagnosis code was valid for the date of service?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "Based on the coding feedback, was a corrected claim or appeal sent?"
+    flow: linear
+    condition: "If Q11 = Yes"
+    options: [Corrected Claim, Appeal, Write-off]
+    next: Q13
+  Q13:
+    text: "After coding team confirming the coding is correct and if claim was not sent for reprocessing, request rep to send the claim for reprocessing"
+    flow: linear
+    condition: "If Q10 = Yes AND Q11 = Yes"
+    next: Q14
+  Q14:
+    text: "Send the claim to coding team?"
+    flow: linear
+    condition: "If Q10=No"
+    next: ENDING_QUESTIONS

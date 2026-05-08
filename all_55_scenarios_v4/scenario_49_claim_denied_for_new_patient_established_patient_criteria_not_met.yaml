@@ -1,0 +1,49 @@
+id: claim_denied_for_new_patient_established_patient_criteria_not_met
+scenario_number: 49
+name: "Claim denied for new patient/Established patient criteria not met"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Check billed CPT — Is it a New or Established patient code?"
+    flow: linear
+    options: [New, Established]
+    next: Q3
+  Q3:
+    text: "Was a CPT of the same category (New/Established) billed for this patient in the past 3 years?"
+    flow: yes_no
+    branches:
+      "yes": Q6
+      "no": Q4
+  Q4:
+    text: "Since there’s no prior CPT of this type, this claim might have been denied incorrectly. Can the claim be reprocessed?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q5
+      "no": Q8
+  Q5:
+    text: "What is the expected turnaround time for reprocessing or any corrective action"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "If the CPT was billed previously, can you provide the prior date of service?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q7
+  Q7:
+    text: "Was the claim assigned to the coding team for review?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q8
+  Q8:
+    text: "Are there any specific instructions we should follow for this claim?"
+    flow: linear
+    next: ENDING_QUESTIONS

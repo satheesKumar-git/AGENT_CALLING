@@ -1,0 +1,52 @@
+id: claim_denied_as_the_revenue_code_and_procedure_code_do_not_match
+scenario_number: 55
+name: "Claim denied as the Revenue code and Procedure code do not match"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Check patient payment history — was payment received for the same CPT & Revenue Code?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": Q5
+  Q3:
+    text: "Can you please reprocess the claim since payment was previously received for the same CPT & Revenue Code?"
+    flow: yes_no
+    condition: "If Q2 = Yes"
+    branches:
+      "yes": Q4
+      "no": ENDING_QUESTIONS
+  Q4:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q5
+  Q5:
+    text: "Can the rep suggest the correct Revenue Code or CPT code?"
+    flow: yes_no
+    condition: "If Q2 = No"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q8
+  Q8:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: ENDING_QUESTIONS

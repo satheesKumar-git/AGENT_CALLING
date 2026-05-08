@@ -1,0 +1,45 @@
+id: claim_denied_as_cpt_has_reached_the_maximum_allowance_for_a_specific_time_period
+scenario_number: 51
+name: "Claim denied as CPT has reached the maximum allowance for a specific time period"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "What is the reimbursement guideline for this CPT?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Based on the guideline, was the claim denied correctly?"
+    flow: linear
+    options: [Denied Correctly, Denied Incorrectly]
+    next: Q3
+  Q3:
+    text: "What is the next action for this claim?"
+    flow: branching
+    options: [Bill Patient, Reprocess, Appeal]
+    branches:
+      "Bill Patient": ENDING_QUESTIONS
+      "Reprocess": Q4
+      "Appeal": Q5
+  Q4:
+    text: "What is the time limit to submit a corrected claim?"
+    flow: linear
+    condition: "If Q3 = Reprocess"
+    next: Q5
+  Q5:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q3 = Appeal"
+    next: Q6
+  Q6:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q3 = Appeal"
+    next: Q7
+  Q7:
+    text: "What is the TAT for the selected action?"
+    flow: linear
+    condition: "If Q3 = Reprocess or Appeal"
+    next: ENDING_QUESTIONS

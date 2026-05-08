@@ -1,0 +1,62 @@
+id: claim_denied_as_the_patient_cannot_be_identified
+scenario_number: 8
+name: "Claim denied as the patient cannot be identified"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Could you please search the patient using Name, DOB, or SSN?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Were you able to locate the patient?"
+    flow: yes_no
+    condition: "If Q1= Yes"
+    branches:
+      "yes": Q3
+      "no": ENDING_QUESTIONS
+  Q3:
+    text: "If patient is found, may I have the correct policy ID?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    next: Q4
+  Q4:
+    text: "Can you confirm the correct Member ID / Policy details?"
+    flow: yes_no
+    condition: "If Q2 = Yes"
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "Can you provide the effective and termination dates of the policy?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "Does the DOS fall within the policy effective & termination dates?"
+    flow: yes_no
+    condition: "If Q5 = Yes"
+    branches:
+      "yes": Q7
+      "no": ENDING_QUESTIONS
+  Q7:
+    text: "Is the claim still within the timely filing limit (TFL)?"
+    flow: yes_no
+    condition: "If Q6 = Yes"
+    branches:
+      "yes": Q8
+      "no": Q9
+  Q8:
+    text: "Could you provide the Payer ID, claim mailing address, and fax number for claim submission?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "May I have the Fax# or Mailing Address to send the claim with POTF?"
+    flow: linear
+    condition: "If Q7 = No"
+    next: ENDING_QUESTIONS

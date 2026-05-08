@@ -1,0 +1,47 @@
+id: claim_paid_to_patient
+scenario_number: 6
+name: "Claim paid to patient"
+category: paid
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "When was the claim processed?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What is the paid amount?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Is there any co-pay, co-insurance, or deductible applied?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "What is the mode of payment to the patient?"
+    flow: linear
+    options: [Check, EFT, VCC]
+    next: Q7
+  Q7:
+    text: "Is there any specific reason the claim was paid to the patient?"
+    flow: linear
+    next: Q8
+  Q8:
+    text: "Reason for payment to patient ."
+    flow: linear
+    condition: "If Q7 is Yes"
+    options: [Provider Not Set Up for EFT, VCC, Assignment of Benefits Not on File, Other]
+    next: Q9
+  Q9:
+    text: "When was the payment issued?"
+    flow: linear
+    next: ENDING_QUESTIONS

@@ -1,0 +1,78 @@
+id: claim_applied_towards_deductible
+scenario_number: 7
+name: "Claim applied towards Deductible"
+category: deductible
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "When was the claim processed?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What portion of the payment was applied towards the deductible?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Is there any co-pay, co-insurance applied?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "Is the claim processed In-Network or Out-of-Network?"
+    flow: linear
+    options: [In-Network, Out-of-Network]
+    next: Q7
+  Q7:
+    text: "Is the provider In-Network or Out-of-Network with the member’s plan?"
+    flow: linear
+    options: [In-Network, Out-of-Network]
+    next: Q8
+  Q8:
+    text: "Does the member have Out-of-Network benefits?"
+    flow: linear
+    next: Q9
+  Q9:
+    text: "What is the annual deductible?"
+    flow: linear
+    next: Q10
+  Q10:
+    text: "What is the deductible that the patient met?"
+    flow: linear
+    next: Q11
+  Q11:
+    text: "Was the deductible fully met prior to the service date?"
+    flow: yes_no
+    branches:
+      "yes": Q13
+      "no": Q12
+  Q12:
+    text: "Is the patient’s deductible met including this claim, or not met including this claim?"
+    flow: linear
+    condition: "If Q11 = No"
+    options: [Met Including, Not Met Including]
+    next: Q13
+  Q13:
+    text: "If yes, could you please send the claim back for reprocessing?"
+    flow: yes_no
+    condition: "If Q11 = Yes"
+    branches:
+      "yes": Q14
+      "no": Q15
+  Q14:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q13 = Yes"
+    next: Q15
+  Q15:
+    text: "Please forward a copy of the EOB?"
+    flow: linear
+    next: ENDING_QUESTIONS

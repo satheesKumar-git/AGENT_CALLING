@@ -1,0 +1,42 @@
+id: claim_denied_as_primary_paid_more_than_the_secondary_allowed_amount
+scenario_number: 30
+name: "Claim denied as primary paid more than the secondary allowed amount"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the denial date ?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What is the amount  paid by primary insurance?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Is the primary paid amount greater than or equal to the secondary allowed amount?"
+    flow: yes_no
+    branches:
+      "no": Q6
+      "yes": ENDING_QUESTIONS
+  Q6:
+    text: "Could you please reprocess the claim as primary payment is less than the secondary allowed amount?"
+    flow: yes_no
+    condition: "If Q5 = No"
+    branches:
+      "yes": Q7
+      "no": ENDING_QUESTIONS
+  Q7:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    next: ENDING_QUESTIONS

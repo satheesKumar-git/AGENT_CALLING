@@ -1,0 +1,95 @@
+id: claim_denied_as_the_payer_deems_the_information_submitted_does_not_support_this_
+scenario_number: 54
+name: "Claim denied as the Payer deems the information submitted does not support this level of service"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the exact reason for denial?"
+    flow: branching
+    options: [E&M Level Too High - Documentation Insufficient, Procedure Complexity Not Justified, Modifier 25 Not Supported by Documentation, Time-Based Coding Not Supported, Consultation vs Office Visit Dispute, New vs Established Patient Level Dispute, Surgical Level, Approach Not Supported, Other Level of Service Issue]
+    branches:
+      "E&M Level Too High - Documentation Insufficient": ENDING_QUESTIONS
+      "Procedure Complexity Not Justified": ENDING_QUESTIONS
+      "Modifier 25 Not Supported by Documentation": ENDING_QUESTIONS
+      "Time-Based Coding Not Supported": ENDING_QUESTIONS
+      "Consultation vs Office Visit Dispute": ENDING_QUESTIONS
+      "New vs Established Patient Level Dispute": ENDING_QUESTIONS
+      "Surgical Level": ENDING_QUESTIONS
+      "Approach Not Supported": ENDING_QUESTIONS
+      "Other Level of Service Issue": Q9
+  Q3:
+    text: "What is the reimbursement guideline for this CPT?"
+    flow: linear
+    condition: "If Q2 = E & M Level Too High - Documentation Insufficient"
+    next: Q4
+  Q4:
+    text: "Based on the guideline, has the payer denied the claim correctly?"
+    flow: branching
+    condition: "If Q2 = E & M Level Too High - Documentation Insufficient"
+    options: [Denied Correctly, Denied Incorrectly]
+    branches:
+      "Denied Correctly": ENDING_QUESTIONS
+      "Denied Incorrectly": Q5
+  Q5:
+    text: "If denied incorrectly, can you please send the claim back for reprocessing?"
+    flow: yes_no
+    condition: "If Q4 = Denied Incorrectly"
+    branches:
+      "yes": Q6
+      "no": Q7
+  Q6:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "If payer refuses to reprocess — What is the Fax# or Mailing Address to send a corrected claim or appeal?"
+    flow: linear
+    condition: "If Q5 = No"
+    next: Q8
+  Q8:
+    text: "What is the time limit to send a corrected claim or appeal (TFL)?"
+    flow: linear
+    condition: "If Q5 = No"
+    next: Q9
+  Q9:
+    text: "What is the stated reason for non-medical necessity?"
+    flow: linear
+    condition: "If Q2 = Other Level of Service Issue"
+    next: Q10
+  Q10:
+    text: "Check payment history — Was payment previously received for the same CPT & DX?"
+    flow: yes_no
+    condition: "If Q2 = Other Level of Service Issue"
+    branches:
+      "yes": Q11
+      "no": Q13
+  Q11:
+    text: "If paid previously, can you please reprocess the claim?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q11 = Yes"
+    next: Q13
+  Q13:
+    text: "If not paid previously, what is the time limit to send an appeal (TFL)?"
+    flow: linear
+    condition: "If Q10 = No"
+    next: Q14
+  Q14:
+    text: "What is the Fax# or Mailing Address to send the appeal?"
+    flow: linear
+    condition: "If Q10 = No"
+    next: ENDING_QUESTIONS

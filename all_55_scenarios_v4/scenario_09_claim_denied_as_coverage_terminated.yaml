@@ -1,0 +1,58 @@
+id: claim_denied_as_coverage_terminated
+scenario_number: 9
+name: "Claim denied as Coverage Terminated"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "May I have the policy effective and termination date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Does the date of service (DOS) fall within the policy’s effective and termination dates?"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": Q6
+  Q4:
+    text: "Could you please send the claim back for reprocessing since the policy was active on the DOS?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "Is there any other policy active for the patient on the DOS?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q7
+      "no": Q8
+  Q7:
+    text: "May I have the new policy ID, effective and termination date?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    next: Q8
+  Q8:
+    text: "Could you please check if any other insurance is active for the patient?"
+    flow: yes_no
+    condition: "If Q6 = No"
+    branches:
+      "yes": Q9
+      "no": ENDING_QUESTIONS
+  Q9:
+    text: "Can you verify eligibility and confirm whether the other insurance is primary?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: ENDING_QUESTIONS

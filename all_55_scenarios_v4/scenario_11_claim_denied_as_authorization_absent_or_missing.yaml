@@ -1,0 +1,118 @@
+id: claim_denied_as_authorization_absent_or_missing
+scenario_number: 11
+name: "Claim denied as authorization absent or missing"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Is there a specific reason authorization was required for this claim?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Have you checked the system to see if an Authorization # is available?"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": Q7
+  Q4:
+    text: "I have the Auth#. Can you please reprocess the claim using this Auth#?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q7
+  Q7:
+    text: "Check place of service billed on claim — is it 23 (Emergency)?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "Could you please reprocess the claim since it is an emergency service and does not require Auth#?"
+    flow: yes_no
+    condition: "If Q7 = Yes"
+    branches:
+      "yes": Q9
+      "no": ENDING_QUESTIONS
+  Q9:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "Can you check if a hospital bill is on file for this patient for this DOS?"
+    flow: yes_no
+    condition: "If Q3 = No AND Q7 = No"
+    branches:
+      "yes": Q11
+      "no": ENDING_QUESTIONS
+  Q11:
+    text: "Can you check if the hospital claim has an Authorization #?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "Please send the claim back for reprocessing using the hospital Auth#."
+    flow: linear
+    condition: "If Q11 = Yes"
+    next: Q13
+  Q13:
+    text: "Is it possible to obtain Retro Authorization?"
+    flow: yes_no
+    condition: "If Q3 = No AND Q7 = No AND Q11 = No"
+    branches:
+      "yes": Q14
+      "no": ENDING_QUESTIONS
+  Q14:
+    text: "What is the procedure to obtain Retro Authorization?"
+    flow: linear
+    condition: "If Q13 = Yes"
+    next: Q15
+  Q15:
+    text: "What is the Fax# or Mailing Address to send Retro Authorization request?"
+    flow: linear
+    condition: "If Q13 = Yes"
+    next: Q16
+  Q16:
+    text: "What is the time limit for submitting an appeal?"
+    flow: linear
+    condition: "If Q3 = No AND Q7 = No AND Q11 = No AND Q13 = No"
+    next: Q17
+  Q17:
+    text: "Do you have an Authorization # on file for a related claim?"
+    flow: yes_no
+    condition: "If Q3 = No AND Q7 = No AND Q11 = No AND Q13 = No"
+    branches:
+      "yes": Q18
+      "no": ENDING_QUESTIONS
+  Q18:
+    text: "Could you please use that Auth# and send the claim back for reprocessing?"
+    flow: yes_no
+    condition: "If Q17 = Yes"
+    branches:
+      "yes": Q19
+      "no": ENDING_QUESTIONS
+  Q19:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q18 = Yes"
+    next: ENDING_QUESTIONS

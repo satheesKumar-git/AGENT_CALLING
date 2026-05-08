@@ -1,0 +1,55 @@
+id: claim_paid_directly_to_provider_under_capitation_contract_claim_denied_as_patien
+scenario_number: 28
+name: "Claim paid directly to provider under Capitation contract/Claim denied as patient covered under capitation or managed care plan"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Please identify the patient’s Capitation/Managed Care scenario"
+    flow: linear
+    options: [Patient Not Covered Under Capitation, Patient Covered, DOS Outside Capitation Period, Patient Covered, DOS Within Capitation Period]
+    next: Q3
+  Q3:
+    text: "What is the Denial Date / Processed Date?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "Which managed care or Capitation payer was active on the Date of Service (DOS)?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Can I get the Policy ID and Claim Mailing Address for the Managed Care or Capitation Insurance?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "What is the Allowed Amount (AA) and Capitation amount?"
+    flow: linear
+    next: Q7
+  Q7:
+    text: "Can you please reprocess the claim?"
+    flow: yes_no
+    condition: "If Q2 = Patient Not Covered Under Capitation OR Q2 = Patient Covered, DOS Outside Capitation Period"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "What are the start and end dates of the Capitation contract?"
+    flow: linear
+    condition: "If Q2 = Patient Covered, DOS Outside Capitation Period OR Q2 = Patient Covered, DOS Within Capitation Period"
+    next: Q10
+  Q10:
+    text: "Does the Date of Service (DOS) fall within the Capitation contract period?"
+    flow: linear
+    condition: "If Q2 = Patient Covered, DOS Outside Capitation Period OR Q2 = Patient Covered, DOS Within Capitation Period"
+    next: ENDING_QUESTIONS

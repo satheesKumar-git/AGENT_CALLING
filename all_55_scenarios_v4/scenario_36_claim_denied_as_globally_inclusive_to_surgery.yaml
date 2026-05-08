@@ -1,0 +1,78 @@
+id: claim_denied_as_globally_inclusive_to_surgery
+scenario_number: 36
+name: "Claim denied as globally inclusive to Surgery"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "When was the main surgery performed?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the global period assigned to the surgery?"
+    flow: linear
+    options: [10 Days, 30 Days, 90 Days, Other]
+    next: Q4
+  Q4:
+    text: "Does the Date of Service (DOS) fall within the global period?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": Q8
+  Q5:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q8
+  Q8:
+    text: "Could you please reprocess the claim as the DOS is outside the global period?"
+    flow: yes_no
+    condition: "If Q4 = No"
+    branches:
+      "yes": Q9
+      "no": Q10
+  Q9:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "Was this claim reviewed by the coding team for appropriate modifier usage?"
+    flow: yes_no
+    branches:
+      "yes": Q11
+      "no": Q13
+  Q11:
+    text: "Did the coding team confirm that a modifier correction is needed?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": ENDING_QUESTIONS
+  Q12:
+    text: "Based on the coding feedback, what is the next action?"
+    flow: linear
+    condition: "If Q11 = Yes"
+    options: [Corrected Claim, Appeal, Write-off]
+    next: Q13
+  Q13:
+    text: "Send the claim to coding team to review"
+    flow: linear
+    condition: "If Q10 = No"
+    next: ENDING_QUESTIONS

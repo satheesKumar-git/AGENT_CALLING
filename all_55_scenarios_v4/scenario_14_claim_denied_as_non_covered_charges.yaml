@@ -1,0 +1,76 @@
+id: claim_denied_as_non_covered_charges
+scenario_number: 14
+name: "Claim denied as non-covered charges"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Is the denial due to patient plan or provider contract?"
+    flow: branching
+    options: [Patient Plan, Provider Contract, Other]
+    branches:
+      "Patient Plan": Q3
+      "Provider Contract": Q6
+      "Other": ENDING_QUESTIONS
+  Q3:
+    text: "What is the denial reason for the non-covered service?"
+    flow: linear
+    condition: "If Q2 = Patient Plan"
+    options: [Provider Out of Network, DX or ICD-10 Non-Covered, Non-Covered per Patient Plan, Other]
+    next: Q4
+  Q4:
+    text: "Please confirm the exact denial reason as per payer."
+    flow: linear
+    next: Q5
+  Q5:
+    text: "What services or plan types are covered under the patient plan?"
+    flow: linear
+    condition: "If Q2 = Patient Plan"
+    next: Q6
+  Q6:
+    text: "Why is the service not covered?"
+    flow: linear
+    condition: "If Q2 = Provider Contract OR Q2 = Other"
+    next: Q7
+  Q7:
+    text: "Check if payment was previously received for the same CPT and DX/ for the same Provider for the same CPT and DX"
+    flow: linear
+    next: Q8
+  Q8:
+    text: "Does the patient have Out-of-Network benefits?"
+    flow: linear
+    condition: "If Q2 = Patient Plan AND Q3 = Provider Out of Network"
+    next: Q9
+  Q9:
+    text: "Can you please send the claim back for reprocessing?"
+    flow: yes_no
+    condition: "If Q7 = Yes OR Q8 = Yes"
+    branches:
+      "yes": Q10
+      "no": Q11
+  Q10:
+    text: "What is the turnaround time for reprocessing?"
+    flow: linear
+    condition: "If Q9 = Yes"
+    next: Q11
+  Q11:
+    text: "What is the fax# or mailing address to send an appeal?"
+    flow: linear
+    condition: "If Q9 = No"
+    next: Q12
+  Q12:
+    text: "What is the appeal time limit?"
+    flow: linear
+    condition: "If Q11 is answered"
+    next: Q13
+  Q13:
+    text: "What is the time frame to submit a corrected claim?"
+    flow: linear
+    condition: "If Q3 = DX or ICD-10 Non-Covered"
+    next: ENDING_QUESTIONS

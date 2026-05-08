@@ -1,0 +1,165 @@
+id: claim_denied_as_medically_not_necessity
+scenario_number: 31
+name: "Claim denied as medically not necessity"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the reason for medical necessity denial?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "Check patient payment history — has the same DX code been paid with the same CPT?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": Q7
+  Q5:
+    text: "Can you please reprocess the claim as payment was previously received for the same CPT & DX?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "Has the payer requested additional supporting documents?"
+    flow: yes_no
+    condition: "If Q4 = No"
+    branches:
+      "yes": Q8
+      "no": Q15
+  Q8:
+    text: "Have the supporting documents already been submitted?"
+    flow: yes_no
+    condition: "If Q7 = Yes"
+    branches:
+      "yes": Q9
+      "no": Q12
+  Q9:
+    text: "When were the documents submitted?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "What is the current status of the submitted documents?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    options: [Under Review, Received - Awaiting Review, Reviewed - Decision Pending]
+    next: Q11
+  Q11:
+    text: "What is the expected timeframe for review completion?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q12
+  Q12:
+    text: "What documents are required?"
+    flow: linear
+    condition: "If Q8 = No"
+    next: Q13
+  Q13:
+    text: "What is the Fax# or Mailing Address to send documents?"
+    flow: linear
+    condition: "If Q8 = No"
+    next: Q14
+  Q14:
+    text: "What is the time limit to submit the documents?"
+    flow: linear
+    condition: "If Q8 = No"
+    next: Q15
+  Q15:
+    text: "Can the claim be reprocessed based on existing information?"
+    flow: yes_no
+    condition: "If Q7 = No"
+    branches:
+      "yes": Q16
+      "no": Q17
+  Q16:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q15 = Yes"
+    next: Q17
+  Q17:
+    text: "Is an appeal required?"
+    flow: branching
+    condition: "If Q15 = No"
+    options: [Appeal Required - Medical Records Needed, Appeal Required - Clinical Justification Needed, Appeal Not Allowed - Denial Upheld, Already Paid - Send for Reprocessing to Correct]
+    branches:
+      "Appeal Required - Medical Records Needed": Q18
+      "Appeal Required - Clinical Justification Needed": Q21
+      "Appeal Not Allowed - Denial Upheld": Q24
+      "Already Paid - Send for Reprocessing to Correct": Q26
+  Q18:
+    text: "What medical records are specifically needed for the appeal?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Medical Records Needed"
+    next: Q19
+  Q19:
+    text: "What is the Fax# or Mailing Address to send the appeal with medical records?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Medical Records Needed"
+    next: Q20
+  Q20:
+    text: "What is the time limit to send the appeal?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Medical Records Needed"
+    next: Q21
+  Q21:
+    text: "What clinical justification does the payer require?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Clinical Justification Needed"
+    next: Q22
+  Q22:
+    text: "What is the Fax# or Mailing Address to send the appeal?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Clinical Justification Needed"
+    next: Q23
+  Q23:
+    text: "What is the time limit to send the appeal?"
+    flow: linear
+    condition: "If Q17 = Appeal Required - Clinical Justification Needed"
+    next: Q24
+  Q24:
+    text: "What is the next action for this denied claim?"
+    flow: branching
+    condition: "If Q17 = Appeal Not Allowed - Denial Upheld"
+    options: [Bill Patient, Write-off, Escalate to Supervisor, Client Instruction Required]
+    branches:
+      "Bill Patient": ENDING_QUESTIONS
+      "Write-off": ENDING_QUESTIONS
+      "Escalate to Supervisor": Q25
+      "Client Instruction Required": ENDING_QUESTIONS
+  Q25:
+    text: "What is the reason for escalation?"
+    flow: linear
+    condition: "If Q24 = Escalate to Supervisor"
+    next: Q26
+  Q26:
+    text: "What is the claim number of the paid claim?"
+    flow: linear
+    condition: "If Q17 = Already Paid - Send for Reprocessing to Correct"
+    next: Q27
+  Q27:
+    text: "What was the paid amount on the previous claim?"
+    flow: linear
+    condition: "If Q17 = Already Paid - Send for Reprocessing to Correct"
+    next: Q28
+  Q28:
+    text: "What is the TAT for reprocessing to correct the payment?"
+    flow: linear
+    condition: "If Q17 = Already Paid - Send for Reprocessing to Correct"
+    next: ENDING_QUESTIONS

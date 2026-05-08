@@ -1,0 +1,84 @@
+id: claim_denied_as_procedure_code_inconsistent_with_the_modifier_used
+scenario_number: 20
+name: "Claim denied as procedure code inconsistent with the modifier used"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Is there any specific reason why the CPT code was inconsistent with the modifier?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Check in system if payment was previously received for the same CPT and modifier"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": Q6
+  Q4:
+    text: "Can you please reprocess the claim as payment was received for the same CPT & modifier?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": Q8
+  Q5:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "What is the Fax# or mailing address to send a Corrected Claim?"
+    flow: linear
+    condition: "If Q3 = No"
+    next: Q7
+  Q7:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q3 = No"
+    next: Q8
+  Q8:
+    text: "Has this denial been assigned to the coding team for review?"
+    flow: yes_no
+    branches:
+      "yes": Q9
+      "no": Q14
+  Q9:
+    text: "Did the coding team confirm if the coding was correct?"
+    flow: yes_no
+    condition: "If Q8 = Yes"
+    branches:
+      "yes": Q10
+      "no": ENDING_QUESTIONS
+  Q10:
+    text: "Was the claim sent back for reprocessing after coding team confirmation"
+    flow: linear
+    condition: "If Q9 = Yes"
+    next: Q11
+  Q11:
+    text: "After coding team confirming the coding is correct and if claim was not sent for reprocessing, request rep to send the claim for reprocessing"
+    flow: linear
+    condition: "If Q8 = Yes, If Q9 = Yes, If Q10=No"
+    next: Q12
+  Q12:
+    text: "Was a corrected claim, appeal sent based on coding feedback?"
+    flow: yes_no
+    condition: "If Q8 = Yes, If Q9 = Yes, If Q10=No"
+    branches:
+      "yes": Q13
+      "no": ENDING_QUESTIONS
+  Q13:
+    text: "Check status on the corrected claim, appeal"
+    flow: linear
+    condition: "If Q12=Yes"
+    next: Q14
+  Q14:
+    text: "Send the claim to coding team?"
+    flow: linear
+    condition: "If Q8=No"
+    next: ENDING_QUESTIONS

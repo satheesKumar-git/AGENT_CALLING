@@ -1,0 +1,74 @@
+id: claim_denied_as_this_provider_was_not_certified_eligible_to_be_paid_for_this_pro
+scenario_number: 41
+name: "Claim denied as this provider was not certified/eligible to be paid for this procedure/service on this date of service"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Which provider type is related to the denial?"
+    flow: linear
+    options: [Rendering Provider, Referring Provider, Taxonomy Code]
+    next: Q3
+  Q3:
+    text: "Why is the provider not eligible?"
+    flow: branching
+    options: [Information missing on claim, Provider not enrolled, Provider specialty not eligible, Other]
+    branches:
+      "Information missing on claim": Q10
+      "Provider not enrolled": Q4
+      "Provider specialty not eligible": Q10
+      "Other": Q10
+  Q4:
+    text: "Is the provider enrolled with the group or insurance?"
+    flow: yes_no
+    condition: "If Q3 = Provider not enrolled"
+    branches:
+      "yes": Q5
+      "no": Q10
+  Q5:
+    text: "If yes, what is the effective and termed date of enrollment?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "Does the Date of Service (DOS) fall within the provider’s enrollment period?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q7
+      "no": Q8
+  Q7:
+    text: "Can the claim be reprocessed since the provider was eligible on the DOS?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    next: Q8
+  Q8:
+    text: "If the DOS falls outside enrollment, should the claim be sent to the internal enrollment or client assistance team?"
+    flow: linear
+    condition: "If Q6 = No"
+    next: Q9
+  Q9:
+    text: "Is a credential update or enrollment action required for the provider?"
+    flow: linear
+    condition: "If Q3 = Provider not enrolled OR Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "What is the next action for this claim?"
+    flow: branching
+    options: [Reprocess, Appeal, Adjustment, Client Assistance]
+    branches:
+      "Reprocess": ENDING_QUESTIONS
+      "Appeal": ENDING_QUESTIONS
+      "Adjustment": ENDING_QUESTIONS
+      "Client Assistance": ENDING_QUESTIONS
+  Q11:
+    text: "What is the TAT for the selected action?"
+    flow: linear
+    condition: "If Q10 = Reprocess or Appeal"
+    next: ENDING_QUESTIONS

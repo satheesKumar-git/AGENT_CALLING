@@ -1,0 +1,13 @@
+id: common_questions
+description: Common questions asked at the start of every scenario
+questions:
+  Q1:
+    text: "May I have your name, please?"
+    flow: linear
+    note: "Ask only when call is made"
+    next: Q2
+  Q2:
+    text: "Can I know the status of the claim?"
+    flow: linear
+    options: "List all the scenarios"
+    next: SCENARIO_START

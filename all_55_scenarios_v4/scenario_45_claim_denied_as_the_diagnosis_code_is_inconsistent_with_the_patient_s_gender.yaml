@@ -1,0 +1,63 @@
+id: claim_denied_as_the_diagnosis_code_is_inconsistent_with_the_patient_s_gender
+scenario_number: 45
+name: "Claim denied as the diagnosis code is inconsistent with the patient's gender"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the reason the diagnosis code is inconsistent with the patient’s gender?"
+    flow: branching
+    options: [DX inconsistent with gender, Demographic error]
+    branches:
+      "DX inconsistent with gender": Q3
+      "Demographic error": Q4
+  Q3:
+    text: "Was payment previously received for the same diagnosis by the same insurance?"
+    flow: linear
+    condition: "If Q2 = DX inconsistent with gender"
+    next: Q4
+  Q4:
+    text: "Is the patient demographic information incorrect (e.g., gender captured incorrectly)?"
+    flow: linear
+    condition: "If Q2 = Demographic error"
+    next: Q5
+  Q5:
+    text: "Need to verify if the patient is dependent or not?"
+    flow: linear
+    condition: "Always asked after Q4"
+    next: Q6
+  Q6:
+    text: "What is the next action for this claim?"
+    flow: branching
+    options: [Reprocess, Corrected Claim, Send to Coding, Appeal]
+    branches:
+      "Reprocess": ENDING_QUESTIONS
+      "Corrected Claim": Q8
+      "Send to Coding": ENDING_QUESTIONS
+      "Appeal": Q9
+  Q7:
+    text: "What is the TAT for the selected action?"
+    flow: linear
+    condition: "If Q6 = Reprocess / Corrected Claim / Appeal"
+    next: Q8
+  Q8:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q6 = Corrected Claim"
+    next: Q9
+  Q9:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Appeal"
+    next: Q10
+  Q10:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Appeal"
+    next: ENDING_QUESTIONS

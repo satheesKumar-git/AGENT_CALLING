@@ -1,0 +1,60 @@
+id: claim_denied_as_maximum_benefit_exhausted_reached
+scenario_number: 13
+name: "Claim denied as maximum benefit exhausted/reached"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "May I know if the maximum benefit reached is in terms of Dollar or Visit?"
+    flow: branching
+    options: [Dollar, Visit]
+    branches:
+      "Dollar": Q3
+      "Visit": Q7
+  Q3:
+    text: "What is the Dollar amount allowed per year?"
+    flow: linear
+    condition: "If Q2 = Dollar"
+    next: Q4
+  Q4:
+    text: "How much Dollar amount has the patient met?"
+    flow: linear
+    condition: "If Q2 = Dollar"
+    next: Q5
+  Q5:
+    text: "Has the patient met the allowed Dollar limit including this claim?"
+    flow: yes_no
+    condition: "If Q2 = Dollar"
+    branches:
+      "no": Q6
+      "yes": ENDING_QUESTIONS
+  Q6:
+    text: "Could you please send the claim back for reprocessing since the patient has not met the allowed dollar amount?"
+    flow: linear
+    condition: "If Q5 = No"
+    next: Q7
+  Q7:
+    text: "How many visits are allowed per year?"
+    flow: linear
+    condition: "If Q2 = Visit"
+    next: Q8
+  Q8:
+    text: "Has the patient met the allowed visit count including this claim?"
+    flow: yes_no
+    condition: "If Q2 = Visit"
+  Q9:
+    text: "Could you please send the claim back for reprocessing since the patient has not met the allowed visits excluding this claim?"
+    flow: linear
+    condition: "If Q8 = No (If Q8 = Yes → Skip to Q10)"
+    next: Q10
+  Q10:
+    text: "What is the turnaround time for reprocessing?"
+    flow: linear
+    condition: "If Q6 = Yes OR Q9 = Yes"
+    next: ENDING_QUESTIONS

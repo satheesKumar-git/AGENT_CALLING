@@ -1,0 +1,9 @@
+id: ending_questions
+description: Ending questions asked at the end of every scenario
+questions:
+  E1:
+    text: "What is the claim number?"
+  E2:
+    text: "What is the reference number?"
+  E3:
+    text: "Additional notes or comments"

@@ -1,0 +1,57 @@
+id: claim_denied_as_duplicate
+scenario_number: 18
+name: "Claim denied as Duplicate"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can you please confirm the duplicate reason?"
+    flow: branching
+    options: [Claim billed duplicate as initial claim processed, Duplicate as no resubmission code entered, Duplicate line items in claim as only one is allowed, Claim billed same day but different provider or modifier added]
+    branches:
+      "Claim billed duplicate as initial claim processed": Q3
+      "Duplicate as no resubmission code entered": Q4
+      "Duplicate line items in claim as only one is allowed": Q8
+      "Claim billed same day but different provider or modifier added": Q7
+  Q3:
+    text: "What is the status of the original claim?"
+    flow: linear
+    condition: "If Q2 = Claim billed duplicate as initial claim processed"
+    options: [Paid, Denied, In Process]
+    next: Q4
+  Q4:
+    text: "Can you please reprocess the claim since the resubmission code has been corrected?"
+    flow: yes_no
+    condition: "If Q2 = Duplicate as no resubmission code entered"
+    branches:
+      "yes": Q5
+      "no": Q6
+  Q5:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "What is the time frame to submit the corrected claim?"
+    flow: linear
+    condition: "If Q4 = No"
+    next: Q7
+  Q7:
+    text: "What modifier should be added to differentiate this service?"
+    flow: linear
+    condition: "If Q2 = Claim billed same day but different provider or modifier added"
+    next: Q8
+  Q8:
+    text: "What is the Fax# or Mailing Address to send the appeal?"
+    flow: linear
+    next: Q9
+  Q9:
+    text: "What is the appeal time limit?"
+    flow: linear
+    next: ENDING_QUESTIONS

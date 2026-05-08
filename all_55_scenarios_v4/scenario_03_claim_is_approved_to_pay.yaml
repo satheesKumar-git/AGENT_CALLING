@@ -1,0 +1,50 @@
+id: claim_is_approved_to_pay
+scenario_number: 3
+name: "Claim is Approved to Pay"
+category: approved
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Claim received date"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Claim processed date"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the claim status as per payer system?"
+    flow: linear
+    options: [Approved, Ready for Payment, Payment Pending]
+    next: Q4
+  Q4:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "What is the approved amount for payment?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "What is the patient's responsibility?"
+    flow: linear
+    next: Q7
+  Q7:
+    text: "Is there any co-pay, co-insurance, or deductible applied?"
+    flow: linear
+    next: Q8
+  Q8:
+    text: "Has the payment been initiated?"
+    flow: linear
+    next: Q9
+  Q9:
+    text: "What is the mode of payment?"
+    flow: linear
+    options: [Check, EFT, VCC]
+    next: Q10
+  Q10:
+    text: "What is the expected turnaround time for payment release?"
+    flow: linear
+    next: ENDING_QUESTIONS

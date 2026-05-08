@@ -1,0 +1,44 @@
+id: claim_denied_as_it_is_already_paid_to_another_provider
+scenario_number: 50
+name: "Claim denied as it is already paid to another provider"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Has the same service on the same DOS already been billed and paid to another provider?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": Q6
+  Q3:
+    text: "If yes, can you provide the name and NPI of the provider who received payment?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    next: Q4
+  Q4:
+    text: "What is the timeframe to submit a corrected claim?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    next: Q5
+  Q5:
+    text: "If the claim was paid incorrectly, what is the recommended action?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    options: [Reprocess, Corrected Claim, Send to Coding]
+    next: Q6
+  Q6:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q2 = No"
+    next: Q7
+  Q7:
+    text: "What is the time limit to submit an appeal?"
+    flow: linear
+    condition: "If Q2 = No"
+    next: ENDING_QUESTIONS

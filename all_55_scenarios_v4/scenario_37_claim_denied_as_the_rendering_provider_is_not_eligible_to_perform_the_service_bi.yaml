@@ -1,0 +1,64 @@
+id: claim_denied_as_the_rendering_provider_is_not_eligible_to_perform_the_service_bi
+scenario_number: 37
+name: "Claim denied as the rendering provider is not eligible to perform the service billed"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Check the system and confirm: Was payment previously received under the same rendering provider?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": Q5
+  Q3:
+    text: "Could you please reprocess the claim as payment was received for the same rendering provider earlier?"
+    flow: yes_no
+    condition: "If Q2 = Yes"
+    branches:
+      "yes": Q4
+      "no": ENDING_QUESTIONS
+  Q4:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q5
+  Q5:
+    text: "What is the reason the rendering provider is considered ineligible?"
+    flow: branching
+    condition: "If Q2 = No"
+    options: [Rendering provider info missing on claim, Provider not enrolled with Group or Payer, Other]
+    branches:
+      "Rendering provider info missing on claim": Q6
+      "Provider not enrolled with Group or Payer": ENDING_QUESTIONS
+      "Other": ENDING_QUESTIONS
+  Q6:
+    text: "Check the claim form — is rendering provider information actually present on the submitted claim?"
+    flow: yes_no
+    condition: "If Q5 = Rendering provider info missing on claim"
+    branches:
+      "yes": Q7
+      "no": ENDING_QUESTIONS
+  Q7:
+    text: "Can you please reprocess the claim as the rendering provider information is present on the claim?"
+    flow: yes_no
+    condition: "If Q6 = Yes"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "What is the next step suggested by the payer?"
+    flow: linear
+    condition: "If Q5 = Other or Q6 = No or Q5 = Provider not enrolled with Group or Payer"
+    options: [Appeal, Enrollment Required, Write-off, Follow Client Instruction]
+    next: ENDING_QUESTIONS

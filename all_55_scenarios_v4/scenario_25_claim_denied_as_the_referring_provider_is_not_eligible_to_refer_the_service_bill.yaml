@@ -1,0 +1,115 @@
+id: claim_denied_as_the_referring_provider_is_not_eligible_to_refer_the_service_bill
+scenario_number: 25
+name: "Claim denied as the referring provider is not eligible to refer the service billed"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Has the payer made a previous payment for the same referring provider?"
+    flow: yes_no
+    branches:
+      "yes": Q4
+      "no": Q6
+  Q4:
+    text: "Can you reprocess the claim as payment was made earlier for the same provider?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": Q16
+  Q5:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "Why is the referring provider not eligible?"
+    flow: branching
+    condition: "If Q3 = No"
+    options: [Information Missing, Specialty Different, Provider Not Enrolled]
+    branches:
+      "Information Missing": Q7
+      "Specialty Different": Q16
+      "Provider Not Enrolled": Q10
+  Q7:
+    text: "Is referring provider information available on the claim form?"
+    flow: yes_no
+    condition: "If Q6 = Information Missing"
+    branches:
+      "yes": Q8
+      "no": Q16
+  Q8:
+    text: "Can you reprocess the claim as referring provider information is available?"
+    flow: yes_no
+    condition: "If Q7 = Yes"
+    branches:
+      "yes": Q9
+      "no": Q16
+  Q9:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "Is the referring provider enrolled with payer or under billing group?"
+    flow: yes_no
+    condition: "If Q6 = Provider Not Enrolled"
+    branches:
+      "yes": Q11
+      "no": Q16
+  Q11:
+    text: "Can you reprocess the claim as provider is enrolled under billing group?"
+    flow: yes_no
+    condition: "If Q10 = Yes"
+    branches:
+      "yes": Q12
+      "no": Q16
+  Q12:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q11 = Yes"
+    next: Q13
+  Q13:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q6 = Information Missing OR (Q6 = Provider Not Enrolled and Q11 = No)"
+    next: Q14
+  Q14:
+    text: "What is the fax or mailing address to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Information Missing OR Q6 = Specialty Different OR (Q6 = Provider Not Enrolled AND Q11 = No)"
+    next: Q15
+  Q15:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Information Missing OR Q6 = Specialty Different OR (Q6 = Provider Not Enrolled AND Q11 = No)"
+    next: Q16
+  Q16:
+    text: "Was this denial assigned to the coding or credentialing team?"
+    flow: yes_no
+    branches:
+      "yes": Q17
+      "no": ENDING_QUESTIONS
+  Q17:
+    text: "Did the team confirm referring provider details were valid?"
+    flow: yes_no
+    condition: "If Q16 = Yes"
+    branches:
+      "yes": Q18
+      "no": ENDING_QUESTIONS
+  Q18:
+    text: "Based on team feedback, what was the next action?"
+    flow: linear
+    condition: "If Q17 = Yes"
+    options: [Corrected Claim, Appeal, Write-off]
+    next: ENDING_QUESTIONS

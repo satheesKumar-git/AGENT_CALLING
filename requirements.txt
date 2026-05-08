@@ -1,0 +1,42 @@
+# ── LiveKit Agents SDK (open-source, runs locally) ──
+livekit-agents>=1.4.0
+livekit-plugins-openai>=1.0.0
+livekit-plugins-silero>=1.0.0
+
+# ── LangGraph (brain) ──
+langgraph>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.3.0
+typing-extensions>=4.12.0
+
+# ── LLM: local vLLM (GPU; run_test_chat.sh, RunPod). Large CUDA deps; skip on CPU-only.
+vllm>=0.6.0
+
+# ── Local STT server (runs Whisper on your CPU/GPU) ──
+faster-whisper-server
+
+# ── Local STT: NVIDIA NeMo Parakeet (in-process GPU, no server) ──
+nemo_toolkit[asr]>=2.0.0
+
+# ── TTS: Kokoro local (needs torch for GPU acceleration) ──
+torch>=2.0.0
+kokoro>=0.9.0
+
+# ── Utilities ──
+pyyaml>=6.0
+pydantic>=2.0
+httpx>=0.27.0
+python-dotenv>=1.0.0
+soundfile>=0.12.0
+numpy>=1.24.0
+librosa>=0.10.0               # optional: audio resampling for NeMo STT (has fallback)
+
+# ── Model downloading (huggingface_hub.snapshot_download) ──
+huggingface-hub>=0.23.0
+
+# ── Embedding-based scenario classification ──
+sentence-transformers>=2.2.0
+
+# ── Browser token server (livekit_client/serve.py) ──
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0

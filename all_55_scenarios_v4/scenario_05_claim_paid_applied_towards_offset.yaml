@@ -1,0 +1,93 @@
+id: claim_paid_applied_towards_offset
+scenario_number: 5
+name: "Claim paid & applied towards offset"
+category: paid
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim processed?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the paid amount?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What portion of the payment was applied towards the offset?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "May I know the reason why it is applied towards offset?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "May I know to which patient it is applied towards offset?"
+    flow: linear
+    next: Q7
+  Q7:
+    text: "May I know the patient account#, DOS & CPT?"
+    flow: linear
+    next: Q8
+  Q8:
+    text: "Could you please fax the EOB? If not, can you mail it or provide the source to get the EOB?"
+    flow: linear
+    options: [Yes, No]
+    next: Q9
+  Q9:
+    text: "What is the remaining patient responsibility after offset?"
+    flow: linear
+    condition: "If Q2 Amount > Q4 Amount"
+    next: Q10
+  Q10:
+    text: "Is there any co-pay, co-insurance, or deductible applied?"
+    flow: linear
+    next: Q11
+  Q11:
+    text: "What is the mode of payment?"
+    flow: linear
+    options: [Check, EFT, VCC]
+    next: Q12
+  Q12:
+    text: "When was the payment issued?"
+    flow: linear
+    next: Q13
+  Q13:
+    text: "If paid by check, what is the check number?"
+    flow: linear
+    condition: "If Q11 = Check AND (Q2 Amount > Q4 Amount)"
+    next: Q14
+  Q14:
+    text: "What is the check amount?"
+    flow: linear
+    condition: "If Q11 = Check AND (Q2 Amount > Q4 Amount)"
+    next: Q15
+  Q15:
+    text: "When was the check cashed?"
+    flow: linear
+    condition: "If Q11 = Check AND (Q2 Amount > Q4 Amount)"
+    next: Q16
+  Q16:
+    text: "If paid by EFT, what is the transaction/reference number?"
+    flow: linear
+    condition: "If Q11 = EFT AND (Q2 Amount > Q4 Amount)"
+    next: Q17
+  Q17:
+    text: "If paid by VCC, what are the last four digits of the card?"
+    flow: linear
+    condition: "If Q11 = VCC AND (Q2 Amount > Q4 Amount)"
+    next: Q18
+  Q18:
+    text: "When was the EFT/VCC payment transferred?"
+    flow: linear
+    condition: "If Q11 = EFT OR Q11 = VCC AND (Q2 Amount > Q4 Amount)"
+    next: Q19
+  Q19:
+    text: "Can I get a copy of the EOB?"
+    flow: linear
+    next: ENDING_QUESTIONS

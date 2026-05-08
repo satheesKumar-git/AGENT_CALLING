@@ -1,0 +1,62 @@
+id: claim_denied_as_the_procedure_code_is_inconsistent_with_the_patient_s_age
+scenario_number: 44
+name: "Claim denied as the Procedure code is inconsistent with the patient's age"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the reason the procedure code is inconsistent with the patient’s age?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Is the patient demographic information correct (DOB/age)?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "Need to verify if the patient is dependent or not?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": Q7
+  Q5:
+    text: "Please confirm if patient is a dependent or subscriber"
+    flow: linear
+    condition: "If Q4 = Yes"
+    options: [Dependent, Subscriber]
+    next: Q6
+  Q6:
+    text: "Was payment previously received for the same CPT by the same insurance?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the next action for this claim?"
+    flow: linear
+    options: [Corrected Claim, Reprocess, Send to Coding, Appeal]
+    next: Q8
+  Q8:
+    text: "What is the TAT for the selected action?"
+    flow: linear
+    condition: "If Q6 = Reprocess or Corrected Claim or Appeal"
+    next: Q9
+  Q9:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    condition: "If Q6 = Corrected Claim"
+    next: Q10
+  Q10:
+    text: "What is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Appeal"
+    next: Q11
+  Q11:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    condition: "If Q6 = Appeal"
+    next: ENDING_QUESTIONS

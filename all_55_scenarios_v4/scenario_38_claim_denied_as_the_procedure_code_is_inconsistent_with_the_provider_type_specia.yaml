@@ -1,0 +1,62 @@
+id: claim_denied_as_the_procedure_code_is_inconsistent_with_the_provider_type_specia
+scenario_number: 38
+name: "Claim denied as the procedure code is inconsistent with the provider type/speciality"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the exact reason for denial?"
+    flow: branching
+    options: [Provider specialty not allowed, Taxonomy code missing]
+    branches:
+      "Provider specialty not allowed": Q3
+      "Taxonomy code missing": Q7
+  Q3:
+    text: "Verify provider specialty on NPPES (National Plan & Provider Enumeration System)"
+    flow: yes_no
+    condition: "If Q2 = Provider specialty not allowed"
+    branches:
+      "yes": Q4
+      "no": ENDING_QUESTIONS
+  Q4:
+    text: "Is the provider specialty appropriate for the billed CPT code?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "Could you please reprocess the claim as the provider specialty is valid for the CPT?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "Does this denial require coding assistance due to incorrect CPT coding?"
+    flow: yes_no
+    condition: "If Q2 = Taxonomy code missing OR Q4 = No"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "What is the time limit (TFL) to submit a corrected claim?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "What is the mailing address to send the corrected claim?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: ENDING_QUESTIONS

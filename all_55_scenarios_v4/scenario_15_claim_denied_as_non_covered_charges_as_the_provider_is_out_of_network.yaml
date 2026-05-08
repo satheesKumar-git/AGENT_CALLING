@@ -1,0 +1,49 @@
+id: claim_denied_as_non_covered_charges_as_the_provider_is_out_of_network
+scenario_number: 15
+name: "Claim denied as non-covered charges, as the provider is out of network"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Does the patient’s plan cover Out-of-Network benefits?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": Q7
+  Q3:
+    text: "What plan does the patient have?"
+    flow: linear
+    condition: "If Q2 = Yes"
+    options: [HMO, PPO, POS, EPO]
+    next: Q4
+  Q4:
+    text: "Was any previous payment received for the same CPT & DX?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Can you please reprocess the claim since the patient plan covers Out-of-Network benefits?"
+    flow: yes_no
+    condition: "If Q2 = Yes AND (Q3 = PPO/POS/EPO) AND Q4 = Yes"
+    branches:
+      "yes": Q6
+      "no": Q8
+  Q6:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the fax# or mailing address to send an appeal?"
+    flow: linear
+    condition: "If Q2 = No OR Q4 = No OR Q5 = No"
+    next: Q8
+  Q8:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    next: ENDING_QUESTIONS

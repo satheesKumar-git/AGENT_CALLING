@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1020" width="1400" height="1020">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d1117"/>
+      <stop offset="100%" style="stop-color:#161b22"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.4"/>
+    </filter>
+    <marker id="mk" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="mkg" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#3fb950"/>
+    </marker>
+    <style type="text/css"><![CDATA[
+      .t { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; font-size: 20px; font-weight: 700; fill: #f0f6fc; }
+      .st { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11.5px; fill: #8b949e; }
+      .h { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: #f0f6fc; }
+      .p { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; fill: #c9d1d9; }
+      .lane { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10px; font-weight: 700; fill: #484f58; letter-spacing: 0.08em; }
+      .lbl { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 9px; fill: #58a6ff; }
+      .lblg { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 9px; fill: #3fb950; }
+      .leg { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 9px; fill: #8b949e; }
+    ]]></style>
+  </defs>
+
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+
+  <text x="700" y="36" text-anchor="middle" class="t">Annexmed Voice Agent - End-to-End Architecture</text>
+  <text x="700" y="56" text-anchor="middle" class="st">Repo: annexmed_voice_agent_chat_update | LiveKit Agents + LangGraph | YAML scenarios | OpenAI-compatible LLM / STT</text>
+
+  <!-- Lane numbers -->
+  <text x="28" y="95" class="lane">01 CLIENT</text>
+  <text x="28" y="218" class="lane">02 REALTIME</text>
+  <text x="28" y="358" class="lane">03 WORKER</text>
+  <text x="28" y="598" class="lane">04 BRAIN</text>
+  <text x="28" y="888" class="lane">05 CONFIG</text>
+
+  <!-- 01 Browser -->
+  <g filter="url(#sh)">
+    <rect x="72" y="72" width="300" height="108" rx="10" fill="#21262d" stroke="#388bfd" stroke-width="1.5"/>
+    <text x="222" y="98" text-anchor="middle" class="h">Browser (user)</text>
+    <text x="88" y="118" class="p">livekit_client/index.html</text>
+    <text x="88" y="134" class="p">Microphone + speakers (WebRTC)</text>
+    <text x="88" y="150" class="p">Fetches JWT then joins room (?room=...)</text>
+    <text x="88" y="166" class="p">Audio in/out with LiveKit server</text>
+  </g>
+
+  <!-- 01 Token API -->
+  <g filter="url(#sh)">
+    <rect x="392" y="72" width="320" height="108" rx="10" fill="#21262d" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="552" y="98" text-anchor="middle" class="h">Token API (FastAPI)</text>
+    <text x="408" y="118" class="p">livekit_client/serve.py</text>
+    <text x="408" y="134" class="p">GET /api/token - returns serverUrl + token + room</text>
+    <text x="408" y="150" class="p">Run: uvicorn livekit_client.serve:app --port 3000</text>
+    <text x="408" y="166" class="p">Needs LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_URL</text>
+  </g>
+
+  <!-- 01 note: Payer role -->
+  <g filter="url(#sh)">
+    <rect x="732" y="72" width="596" height="108" rx="10" fill="#21262d" stroke="#d29922" stroke-width="1"/>
+    <text x="1030" y="98" text-anchor="middle" class="h">Call roles</text>
+    <text x="748" y="118" class="p">Agent (Sarah): Annexmed billing - calls payer about a claim.</text>
+    <text x="748" y="134" class="p">User audio in browser = insurance representative answering questions.</text>
+    <text x="748" y="150" class="p">Test without voice: python test_chat.py (same LangGraph + scenarios).</text>
+    <text x="748" y="166" class="p">Production worker: python agent_local.py console | dev | start</text>
+  </g>
+
+  <!-- 02 LiveKit -->
+  <g filter="url(#sh)">
+    <rect x="72" y="200" width="1256" height="120" rx="10" fill="#1c2128" stroke="#58a6ff" stroke-width="2"/>
+    <text x="700" y="228" text-anchor="middle" class="h">LiveKit Server</text>
+    <text x="88" y="252" class="p">SFU / room - browser publishes mic track, subscribes to agent TTS track; worker does the opposite.</text>
+    <text x="88" y="268" class="p">Env: LIVEKIT_URL (worker), LIVEKIT_PUBLIC_URL (browser), TLS (wss) in production.</text>
+    <text x="88" y="284" class="p">Worker entry: livekit.agents JobContext - agent_local.py entrypoint() connects then AgentSession.start().</text>
+    <text x="88" y="300" class="p">Optional: LIVEKIT_CLIENT_ISSUER_SECRET on token endpoint for browser security.</text>
+  </g>
+
+  <!-- 03 Worker outer -->
+  <g filter="url(#sh)">
+    <rect x="72" y="340" width="1256" height="280" rx="12" fill="#161b22" stroke="#d29922" stroke-width="1.5"/>
+    <text x="700" y="368" text-anchor="middle" class="h">Agent worker - agent_local.py (LiveKit Agents SDK)</text>
+    <text x="88" y="388" class="p">SessionData holds: compiled LangGraph, graph_state dict, claim_info, patient_info. Each agent uses make_stt(), make_llm(), make_tts() from model_plugins.py + VAD on session.</text>
+
+    <!-- Agent boxes -->
+    <rect x="88" y="402" width="210" height="140" rx="8" fill="#21262d" stroke="#8b949e"/>
+    <text x="193" y="428" text-anchor="middle" class="h" style="font-size:11px">1 GreetingAgent</text>
+    <text x="100" y="448" class="p">LLM introduces Sarah;</text>
+    <text x="100" y="464" class="p">asks claim status;</text>
+    <text x="100" y="480" class="p">function_tool:</text>
+    <text x="100" y="496" class="p">hand_to_auth</text>
+    <text x="100" y="520" class="p">Then AuthAgent</text>
+
+    <rect x="318" y="402" width="230" height="140" rx="8" fill="#21262d" stroke="#8b949e"/>
+    <text x="433" y="428" text-anchor="middle" class="h" style="font-size:11px">2 AuthAgent</text>
+    <text x="330" y="448" class="p">Answers verification;</text>
+    <text x="330" y="464" class="p">detects claim status;</text>
+    <text x="330" y="480" class="p">claim_status_received:</text>
+    <text x="330" y="496" class="p">sets phase classifying,</text>
+    <text x="330" y="512" class="p">graph.ainvoke()</text>
+    <text x="330" y="528" class="p">-&gt; ScenarioAgent</text>
+
+    <rect x="568" y="402" width="280" height="140" rx="8" fill="#21262d" stroke="#58a6ff" stroke-width="1.5"/>
+    <text x="708" y="428" text-anchor="middle" class="h" style="font-size:11px">3 ScenarioAgent (loop)</text>
+    <text x="580" y="448" class="p">Speaks pending_response;</text>
+    <text x="580" y="464" class="p">process_answer(answer):</text>
+    <text x="580" y="480" class="p">append user msg, phase</text>
+    <text x="580" y="496" class="p">questioning, ainvoke;</text>
+    <text x="580" y="512" class="p">next Q or closing Qs;</text>
+    <text x="580" y="528" class="p">wrap_up -&gt; WrapUpAgent</text>
+
+    <rect x="868" y="402" width="200" height="140" rx="8" fill="#21262d" stroke="#8b949e"/>
+    <text x="968" y="428" text-anchor="middle" class="h" style="font-size:11px">4 WrapUpAgent</text>
+    <text x="880" y="456" class="p">Uses summary +</text>
+    <text x="880" y="472" class="p">collected_answers;</text>
+    <text x="880" y="488" class="p">LLM thanks rep,</text>
+    <text x="880" y="504" class="p">goodbye.</text>
+
+    <rect x="1088" y="402" width="224" height="140" rx="8" fill="#21262d" stroke="#6e7681" stroke-dasharray="5 3"/>
+    <text x="1200" y="428" text-anchor="middle" class="h" style="font-size:11px">Per-turn audio</text>
+    <text x="1100" y="452" class="p">User speech -&gt; STT -&gt;</text>
+    <text x="1100" y="468" class="p">LiveKit LLM -&gt; reply</text>
+    <text x="1100" y="484" class="p">text -&gt; TTS -&gt; room</text>
+    <text x="1100" y="508" class="p">Graph calls use</text>
+    <text x="1100" y="524" class="p">make_langchain_llm()</text>
+
+    <!-- Arrows between agents -->
+    <line x1="298" y1="472" x2="312" y2="472" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+    <line x1="548" y1="472" x2="562" y2="472" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+    <line x1="848" y1="472" x2="862" y2="472" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+    <text x="305" y="464" class="lbl">tool</text>
+    <text x="555" y="464" class="lbl">tool</text>
+    <text x="855" y="464" class="lbl">done</text>
+
+    <!-- LangGraph strip inside worker -->
+    <text x="88" y="564" class="st" style="font-size:10px;font-weight:600">LangGraph invoked from Auth + Scenario agents (not from Greeting/WrapUp directly):</text>
+    <rect x="88" y="572" width="118" height="36" rx="6" fill="#238636" fill-opacity="0.25" stroke="#3fb950"/>
+    <text x="147" y="594" text-anchor="middle" class="p" style="font-size:9px">classify_scenario</text>
+    <rect x="216" y="572" width="118" height="36" rx="6" fill="#238636" fill-opacity="0.25" stroke="#3fb950"/>
+    <text x="275" y="594" text-anchor="middle" class="p" style="font-size:9px">question_flow</text>
+    <rect x="344" y="572" width="132" height="36" rx="6" fill="#238636" fill-opacity="0.25" stroke="#3fb950"/>
+    <text x="410" y="594" text-anchor="middle" class="p" style="font-size:9px">closing_questions</text>
+    <rect x="488" y="572" width="88" height="36" rx="6" fill="#238636" fill-opacity="0.25" stroke="#3fb950"/>
+    <text x="532" y="594" text-anchor="middle" class="p" style="font-size:9px">wrap_up</text>
+    <text x="600" y="594" class="p" style="font-size:9px">... auth_handler also in graph (test_chat / parity); voice path uses LiveKit LLM for auth until status.</text>
+  </g>
+
+  <!-- 04 LangGraph detail -->
+  <g filter="url(#sh)">
+    <rect x="72" y="636" width="820" height="220" rx="12" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="482" y="664" text-anchor="middle" class="h">LangGraph - graph_brain.py (build_claim_graph)</text>
+    <text x="88" y="686" class="p">CallState: patient_info, claim_info, provider_info, messages, call_phase, scenario_id, current_question_id,</text>
+    <text x="88" y="702" class="p">closing_question_index, collected_answers, questions_asked, pending_response, transcript, summary</text>
+    <text x="88" y="726" class="p">START routes by call_phase to: greeting | auth_handler | classify_scenario | question_flow | closing_questions | wrap_up</text>
+    <text x="88" y="742" class="p">Edges: greeting -&gt; auth_handler; auth_handler loops or -&gt; classify_scenario | wrap_up; classify/question_flow/closing/wrap_up -&gt; END (caller re-invokes with new messages)</text>
+    <text x="88" y="758" class="p">classify_scenario: ScenarioEngine.match_scenario (keywords/fuzzy) else LLM picks scenario id; loads first question text into pending_response</text>
+    <text x="88" y="774" class="p">question_flow: engine.resolve_next_question() deterministic branches; may enter closing_questions (YAML ending_questions) then wrap_up</text>
+    <text x="88" y="790" class="p">wrap_up: builds summary dict; call_phase ended; closing TTS via WrapUpAgent</text>
+    <text x="88" y="812" class="st">LangChain LLM: make_langchain_llm() - same OpenAI-compatible base URL as LiveKit plugin LLM</text>
+  </g>
+
+  <!-- 04 Scenario engine -->
+  <g filter="url(#sh)">
+    <rect x="908" y="636" width="420" height="220" rx="12" fill="#0d1117" stroke="#d29922" stroke-width="1.5"/>
+    <text x="1118" y="664" text-anchor="middle" class="h">ScenarioEngine - scenario_engine.py</text>
+    <text x="924" y="688" class="p">Loads directory: SCENARIO_DATA_DIR or all_scenarios/</text>
+    <text x="924" y="704" class="p">Each YAML: id, name, keywords, first_question, questions{}, branches, ending_questions</text>
+    <text x="924" y="720" class="p">rapidfuzz keyword matching + optional LLM classification in graph</text>
+    <text x="924" y="736" class="p">ENDING_QUESTIONS sentinel bridges main flow to closing_questions node</text>
+    <text x="924" y="760" class="p">Fixture data: test_data.py (TEST_CLAIM, TEST_PATIENT, TEST_PROVIDER)</text>
+    <text x="924" y="784" class="st">Used only inside graph nodes (not the LiveKit small-talk LLM for scenario branching)</text>
+  </g>
+
+  <!-- Arrows: LiveKit to worker -->
+  <line x1="700" y1="320" x2="700" y2="340" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+  <text x="712" y="334" class="lbl">WebRTC</text>
+
+  <!-- Worker to LangGraph -->
+  <line x1="700" y1="620" x2="700" y2="636" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+  <text x="620" y="630" class="lbl">ainvoke</text>
+
+  <!-- Brain to scenario -->
+  <line x1="892" y1="746" x2="908" y2="746" stroke="#d29922" stroke-width="2" marker-end="url(#mk)"/>
+  <text x="900" y="738" text-anchor="middle" class="lbl" fill="#d29922">read YAML</text>
+
+  <!-- 05 Config row -->
+  <g filter="url(#sh)">
+    <rect x="72" y="872" width="420" height="120" rx="10" fill="#21262d" stroke="#8b949e"/>
+    <text x="282" y="898" text-anchor="middle" class="h">Configuration</text>
+    <text x="88" y="918" class="p">model_config.bootstrap_runtime_env(project root)</text>
+    <text x="88" y="934" class="p">.env.local, model_config.yaml, LOG_LEVEL, LIVEKIT_*</text>
+    <text x="88" y="950" class="p">Single factory module: model_plugins.py</text>
+    <text x="88" y="966" class="p">LangGraph pre-loads scenarios at import (graph_brain.engine)</text>
+  </g>
+
+  <g filter="url(#sh)">
+    <rect x="508" y="872" width="820" height="120" rx="10" fill="#21262d" stroke="#8b949e"/>
+    <text x="918" y="898" text-anchor="middle" class="h">Inference (env-driven, model_plugins.py)</text>
+    <text x="524" y="918" class="p">LLM (LiveKit + LangChain): OPENAI_BASE_URL, OPENAI_API_KEY if needed, LLM_MODEL - e.g. vLLM, Ollama</text>
+    <text x="524" y="934" class="p">STT: LOCAL_STT_URL, WHISPER_MODEL - OpenAI-compatible transcription API</text>
+    <text x="524" y="950" class="p">TTS: TTS_BACKEND kokoro | hf; Kokoro local or HuggingFace Inference API</text>
+    <text x="524" y="966" class="p">VAD: Silero via livekit.plugins.silero (session-level)</text>
+  </g>
+
+  <!-- Dashed: config to stack -->
+  <line x1="282" y1="872" x2="282" y2="852" stroke="#3fb950" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#mkg)"/>
+  <line x1="918" y1="872" x2="918" y2="852" stroke="#3fb950" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#mkg)"/>
+  <text x="290" y="862" class="lblg">env</text>
+  <text x="926" y="862" class="lblg">HTTP</text>
+
+  <!-- Browser to LiveKit -->
+  <path d="M 222 180 L 222 200" stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#mk)"/>
+  <path d="M 552 180 L 700 180 L 700 200" stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#mk)"/>
+  <text x="230" y="194" class="lbl">join</text>
+  <text x="620" y="172" class="lbl">JWT + wss</text>
+
+  <!-- Legend -->
+  <g filter="url(#sh)">
+    <rect x="1120" y="872" width="208" height="120" rx="8" fill="#161b22" stroke="#484f58"/>
+    <text x="1224" y="894" text-anchor="middle" class="h" style="font-size:11px">Legend</text>
+    <line x1="1136" y1="908" x2="1168" y2="908" stroke="#58a6ff" stroke-width="2" marker-end="url(#mk)"/>
+    <text x="1176" y="912" class="leg">Primary data / control flow</text>
+    <line x1="1136" y1="928" x2="1168" y2="928" stroke="#3fb950" stroke-width="1" stroke-dasharray="4 2" marker-end="url(#mkg)"/>
+    <text x="1176" y="932" class="leg">Config / API dependency</text>
+    <text x="1136" y="952" class="leg">Orange: scenario YAML boundary</text>
+    <text x="1136" y="968" class="leg">Dashed box: parallel concern (audio pipeline)</text>
+  </g>
+</svg>

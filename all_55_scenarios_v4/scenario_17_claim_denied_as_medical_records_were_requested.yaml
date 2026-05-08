@@ -1,0 +1,52 @@
+id: claim_denied_as_medical_records_were_requested
+scenario_number: 17
+name: "Claim denied as medical records were requested"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Do we need to send specific medical records or complete medical records?"
+    flow: linear
+    options: [Specific Records, Complete Records]
+    next: Q3
+  Q3:
+    text: "What is the Fax# or Mailing address to send the medical records?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What is the time limit to send the medical records?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Have the medical records already been submitted?"
+    flow: yes_no
+    branches:
+      "yes": Q6
+      "no": ENDING_QUESTIONS
+  Q6:
+    text: "If yes, please provide the ticket# or reference# if submitted via portal"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "What is the current status of the medical records?"
+    flow: branching
+    condition: "If Q5=yes"
+    options: [In Review, In Process, Submitted, Other, Denied]
+    branches:
+      "In Review": ENDING_QUESTIONS
+      "In Process": ENDING_QUESTIONS
+      "Submitted": ENDING_QUESTIONS
+      "Other": ENDING_QUESTIONS
+      "Denied": Q8
+  Q8:
+    text: "Why was the claim denied?"
+    flow: linear
+    condition: "If Q7=Denied"
+    next: ENDING_QUESTIONS

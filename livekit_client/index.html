@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Annexmed — LiveKit voice</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+    button { margin-right: 0.5rem; margin-top: 0.5rem; padding: 0.5rem 1rem; }
+    #status { margin-top: 1rem; color: #333; }
+    .hint { font-size: 0.9rem; color: #555; margin-top: 1.5rem; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <h1>Claim voice (WebRTC)</h1>
+  <p>Room: <strong id="room-label"></strong></p>
+  <button type="button" id="btn-connect">Connect &amp; microphone</button>
+  <button type="button" id="btn-disconnect" disabled>Disconnect</button>
+  <p id="status">Idle</p>
+  <audio id="agent-audio" autoplay playsinline></audio>
+
+  <p class="hint">
+    <strong>Self-hosted LiveKit:</strong> use <code>wss://</code> for the server URL in production
+    (HTTPS page + secure WebSocket) so the browser can use the mic.<br />
+    <strong>RunPod worker:</strong> same <code>LIVEKIT_*</code> keys; worker registers with your server.
+    Configure agent dispatch so this worker joins the room above.
+  </p>
+
+  <script type="module">
+    import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client@2.9.9";
+
+    const params = new URLSearchParams(location.search);
+    const roomName = params.get("room") || "claim-demo";
+    const issuerSecret = params.get("secret") || "";
+
+    document.getElementById("room-label").textContent = roomName;
+
+    const statusEl = document.getElementById("status");
+    const audioEl = document.getElementById("agent-audio");
+    const btnConnect = document.getElementById("btn-connect");
+    const btnDisconnect = document.getElementById("btn-disconnect");
+
+    let room = null;
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    btnConnect.addEventListener("click", async () => {
+      btnConnect.disabled = true;
+      setStatus("Fetching token…");
+      try {
+        const id = "user-" + Date.now();
+        let url = `/api/token?room=${encodeURIComponent(roomName)}&identity=${encodeURIComponent(id)}`;
+        if (issuerSecret) url += `&secret=${encodeURIComponent(issuerSecret)}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || res.statusText);
+        }
+        const { serverUrl, token } = await res.json();
+
+        room = new Room({ adaptiveStream: true, dynacast: true });
+        room.on(RoomEvent.Disconnected, () => {
+          setStatus("Disconnected");
+          btnConnect.disabled = false;
+          btnDisconnect.disabled = true;
+        });
+        room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          if (track.kind === Track.Kind.Audio && participant !== room.localParticipant) {
+            track.attach(audioEl);
+            audioEl.play().catch(() => {});
+          }
+        });
+
+        setStatus("Connecting to LiveKit…");
+        await room.connect(serverUrl, token);
+        await room.localParticipant.setMicrophoneEnabled(true);
+        setStatus("Connected — speak; agent audio plays above.");
+        btnDisconnect.disabled = false;
+      } catch (e) {
+        console.error(e);
+        setStatus("Error: " + (e.message || String(e)));
+        btnConnect.disabled = false;
+      }
+    });
+
+    btnDisconnect.addEventListener("click", async () => {
+      if (room) {
+        await room.disconnect();
+        room = null;
+      }
+    });
+  </script>
+</body>
+</html>

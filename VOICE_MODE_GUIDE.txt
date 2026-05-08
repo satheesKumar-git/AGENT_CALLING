@@ -1,0 +1,221 @@
+================================================================================
+         VOICE MODE GUIDE — Step-by-Step
+================================================================================
+
+
+================================================================================
+WHAT WAS FIXED
+================================================================================
+
+.env.local — LiveKit API key mismatch:
+
+  BEFORE (broken):
+    LIVEKIT_API_KEY=devkey
+    LIVEKIT_API_SECRET=secret
+
+  AFTER (matches livekit.yaml):
+    LIVEKIT_API_KEY=APImykey123abc
+    LIVEKIT_API_SECRET=MySuperSecretKey456xyz
+
+  These MUST match livekit.yaml → keys: section. Otherwise agent
+  cannot authenticate with LiveKit server.
+
+
+================================================================================
+ARCHITECTURE — What runs where (single RunPod pod)
+================================================================================
+
+  ┌─────────────────────────────────────────────────────┐
+  │                  RUNPOD POD (GPU)                   │
+  │                                                     │
+  │  vLLM          :8000   (LLM — Qwen3-8B)             │
+  │  Whisper STT   :18001  (faster-whisper-server)      │
+  │  LiveKit server:7880   (WebRTC signaling)           │
+  │  Agent worker  :18081  (health check)               │
+  │  Kokoro TTS    (in-process, no port)                │
+  │  Browser UI    :3000   (token server + HTML)        │
+  │                                                     │
+  │  All talk to each other via localhost (127.0.0.1)   │
+  └─────────────────────────────────────────────────────┘
+           │
+      WebRTC (wss://)
+           │
+  ┌────────┴────────┐
+  │  Your Browser    │
+  │  (mic + speaker) │
+  └─────────────────┘
+
+Voice flow:
+  Browser mic → WebRTC → LiveKit → Whisper STT → text
+  → Agent (GreetingAgent → AuthAgent → ScenarioAgent → ...)
+  → Kokoro TTS → audio → WebRTC → LiveKit → browser speaker
+
+
+================================================================================
+METHOD 1: CONSOLE MODE (quickest test — no browser needed)
+================================================================================
+
+Uses your laptop/pod mic + speakers directly. No LiveKit server needed.
+LiveKit runs in-process.
+
+Prerequisites:
+  - vLLM running (port 8000)
+  - Whisper STT running (port 18001) — OR skip if testing LLM-only
+
+Steps:
+  1. Start vLLM (if not already running)
+
+  2. Start Whisper STT:
+     bash run_stt.sh
+
+  3. Run agent in console mode:
+     python agent_local.py console
+
+  4. Speak into your mic. Agent responds through speakers.
+
+  5. Ctrl+C to stop.
+
+Notes:
+  - Console mode does NOT need LiveKit server or browser
+  - Best for quick voice testing
+  - You speak = insurance rep, agent = Sarah
+
+
+================================================================================
+METHOD 2: RUNPOD ALL-IN-ONE (production — 1 command)
+================================================================================
+
+Starts everything: LiveKit server + Whisper STT + Agent worker.
+
+Prerequisites:
+  - vLLM running (port 8000)
+  - livekit.yaml at correct path
+  - .env.local configured (with matching keys!)
+
+Steps:
+  1. Start vLLM (if not already running)
+
+  2. Copy livekit.yaml to /opt/livekit.yaml:
+     cp livekit.yaml /opt/livekit.yaml
+
+  3. Run everything:
+     bash run_runpod.sh
+
+  4. In a separate terminal, start browser UI server:
+     uvicorn livekit_client.serve:app --host 0.0.0.0 --port 3000
+
+  5. Open browser:
+     https://<YOUR_POD_ID>-3000.proxy.runpod.net/?room=claim-demo
+
+  6. Click "Connect & microphone"
+
+  7. Speak → agent responds via voice
+
+Notes:
+  - run_runpod.sh starts: LiveKit server + Whisper STT + Agent worker
+  - Browser connects via wss:// to LiveKit (port 7880 proxied by RunPod)
+  - Token server (port 3000) issues WebRTC tokens to browser
+
+
+================================================================================
+METHOD 3: STEP-BY-STEP (most control — 4 terminals)
+================================================================================
+
+Start each service separately for debugging.
+
+Terminal 1 — LiveKit server:
+  livekit-server --config /opt/livekit.yaml
+
+Terminal 2 — Whisper STT:
+  bash run_stt.sh
+
+Terminal 3 — Agent worker:
+  python agent_local.py dev      # dev mode (connects to external LiveKit)
+  # OR
+  python agent_local.py start    # production mode
+
+Terminal 4 — Browser UI:
+  uvicorn livekit_client.serve:app --host 0.0.0.0 --port 3000
+
+Then open browser:
+  https://<YOUR_POD_ID>-3000.proxy.runpod.net/?room=claim-demo
+
+
+================================================================================
+METHOD 4: run_e2e.sh (interactive menu)
+================================================================================
+
+  bash run_e2e.sh
+
+  Select mode:
+    1) chat       — text only (no voice)
+    2) voice      — full voice (LiveKit + STT + TTS)
+    3) voice-dev  — agent worker → external LiveKit
+    4) runpod     — production deployment
+
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+1. Agent can't connect to LiveKit:
+   → Check .env.local keys match livekit.yaml keys EXACTLY
+   → Check LiveKit server is running: curl http://127.0.0.1:7880
+
+2. No audio from agent:
+   → Check Kokoro TTS loaded: look for "TTS: backend=kokoro" in logs
+   → Check vLLM running: curl http://127.0.0.1:8000/v1/models
+
+3. Agent doesn't hear you:
+   → Check Whisper running: curl http://127.0.0.1:18001/v1/models
+   → Check browser mic permission granted
+   → Chrome requires HTTPS for mic — use RunPod proxy (wss://)
+
+4. Browser can't connect:
+   → Check token server running on port 3000
+   → Check LIVEKIT_PUBLIC_URL in .env.local matches your pod
+   → Use wss:// not ws:// for browser connections
+
+5. STT gives wrong text:
+   → Try larger Whisper model in model_config.yaml:
+     stt.huggingface_model_id: Systran/faster-whisper-medium.en
+
+6. TTS sounds bad:
+   → Switch voice in model_config.yaml:
+     tts.kokoro_voice: af_heart  (or: af_bella, af_nicole, am_adam)
+   → Adjust speed: tts.kokoro_speed: 1.0 (0.8 = slower, 1.2 = faster)
+
+7. High latency:
+   → Use GPU for Whisper: stt.inference_device: cuda
+   → Use GPU for Kokoro: automatic if torch.cuda.is_available()
+   → Use faster Whisper model: Systran/faster-whisper-tiny.en
+
+
+================================================================================
+PORT SUMMARY
+================================================================================
+
+  Port    Service              Access
+  ─────   ──────────────────   ──────────────
+  7880    LiveKit server       Internal + browser (wss:// proxy)
+  8000    vLLM                 Internal only
+  18001   Whisper STT          Internal only
+  18081   Agent health check   Internal only
+  3000    Browser UI + tokens  Browser (https:// proxy)
+
+
+================================================================================
+QUICK START (recommended order)
+================================================================================
+
+  1. Fix .env.local (done — delivered in this update)
+  2. Verify vLLM is running
+  3. Test chat mode first:    python test_chat.py
+  4. Test console voice:      python agent_local.py console
+  5. Test full voice:          bash run_runpod.sh
+  6. Connect browser:         open https://<POD_ID>-3000.proxy.runpod.net
+
+
+================================================================================
+                         END OF VOICE MODE GUIDE
+================================================================================

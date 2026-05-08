@@ -1,0 +1,59 @@
+id: claim_denied_for_invalid_place_of_service
+scenario_number: 29
+name: "Claim denied for invalid place of service"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the reason for incorrect Place of Service?"
+    flow: linear
+    options: [Billed POS doesn’t match facility type, Incorrect POS, POS not valid for CPT, Others]
+    next: Q4
+  Q4:
+    text: "Could you please provide the correct Place of Service (POS)?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Did the representative provide the correct POS?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "What is the next action required for this claim?"
+    flow: branching
+    options: [Corrected Claim, Reprocessing, Appeal, Appeal Upheld]
+    branches:
+      "Corrected Claim": Q7
+      "Reprocessing": Q10
+      "Appeal": Q10
+      "Appeal Upheld": Q10
+  Q7:
+    text: "Was the claim sent back for reprocessing ?"
+    flow: yes_no
+    condition: "If Q6 = Corrected Claim OR Q6 = Reprocessing"
+    branches:
+      "yes": Q8
+      "no": Q9
+  Q8:
+    text: "What is the turnaround time (TAT) allowed for reprocessing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "What is the time limit to send a corrected claim (if not sent)?"
+    flow: linear
+    condition: "If Q7 = No"
+    next: Q10
+  Q10:
+    text: "Send the claim to coding team, if not sent previously?"
+    flow: linear
+    next: ENDING_QUESTIONS

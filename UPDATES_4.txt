@@ -1,0 +1,147 @@
+================================================================================
+         UPDATES_4 — CHANGELOG
+================================================================================
+
+================================================================================
+SUMMARY: Two LLM instances + validation/correction fixes
+================================================================================
+
+Added reasoning LLM (thinking ON) for tasks needing step-by-step reasoning.
+Fast LLM (thinking OFF) kept for conversation and classification.
+
+
+================================================================================
+CHANGE 1: Two LLM instances (model_plugins.py)
+================================================================================
+
+make_langchain_llm()          — Thinking OFF, max_tokens=4096
+  Used by: greeting, auth, classification (A/A+Q/Q/C), A+Q splitting,
+           scenario questions, unexpected agent, wrapup
+
+make_langchain_llm_thinking() — Thinking ON, max_tokens=8192
+  Used by: answer validation, correction analysis, scenario classification
+           fallback (Top-5), branch matching (free text), yes/no fallback
+
+FULL THINKING MAP:
+  Call                              Thinking    Why
+  ─────────────────────────────     ────────    ─────────
+  Greeting conversation             OFF         Simple script
+  Auth conversation                 OFF         Simple lookup
+  A/A+Q/Q/C classification         OFF         Single token output
+  A+Q splitting                     OFF         Simple extraction
+  Answer validation                 ON          Needs reasoning about types
+  Correction analysis               ON          Needs reasoning about Q matching
+  Scenario classification fallback  ON          Needs reasoning to pick from Top-5
+  Branch matching (free text)       ON          Needs reasoning to match options
+  Yes/No LLM fallback              ON          Needs reasoning for ambiguous
+  Scenario question conversation   OFF         Just asks the question
+  UnexpectedAgent conversation     OFF         Simple lookup answer
+  WrapUp conversation              OFF         Simple summary
+
+
+================================================================================
+CHANGE 2: Validation prompt lenient (agent_local.py)
+================================================================================
+
+BEFORE: "Does this answer make sense for the question?"
+  → LLM rejects "600 $", "100", "100 dollers", "copay" — 83% false positive
+
+AFTER: "Default to VALID. Only mark INVALID for clear type mismatches."
+  Explicitly lists VALID examples:
+    - Any amount format: "600", "600 $", "$600", "600 dollers"
+    - Any date format: "29 03 2026", "march 29"
+    - Misspellings: "dollers", "chek"
+    - Short answers: "yes", "no", "sure"
+    - Descriptive: "its a copay", "full payment"
+    - If unsure → VALID
+
+
+================================================================================
+CHANGE 3: Max 1 retry for validation (agent_local.py)
+================================================================================
+
+BEFORE: Infinite loop — keeps re-asking forever if LLM says INVALID.
+
+AFTER: ScenarioAgent has _clarification_given flag (default False).
+  First INVALID → ask clarification, set flag True in new ScenarioAgent.
+  Second attempt → flag is True → SKIP validation entirely → accept answer.
+
+  Flow:
+    Q: "What is the paid amount?"
+    A: "29 march 2026"
+    → INVALID → "I think there might be a mismatch. What is the paid amount?"
+    A: "29 march 2026" (payer insists)
+    → _clarification_given=True → skip validation → accept → process_answer
+
+
+================================================================================
+CHANGE 4: Correction extracts correct status (agent_local.py)
+================================================================================
+
+BEFORE:
+  Payer: "sorry the claim status is actually approved to pay"
+  LLM extracted: {"new_status": "claim_paid"} ← extracted OLD status
+
+AFTER:
+  - Uses reasoning_llm (thinking ON) for correction analysis
+  - Explicit rule: "DO NOT use the current scenario ID 'claim_paid' as new status"
+  - Explicit rule: "Extract from payer's EXACT WORDS"
+  - Example in prompt: "'sorry the claim is actually approved to pay' →
+    new_status = 'claim is approved to pay'"
+
+
+================================================================================
+CHANGE 5: Correction picks correct question (agent_local.py)
+================================================================================
+
+BEFORE:
+  Answers shown as: "Q2: 600, Q3: 500"
+  Payer: "sorry the paid amount was 200"
+  LLM picked Q2 (allowed amount) instead of Q3 (paid amount)
+
+AFTER:
+  Answers shown with question TEXT:
+    "Q2 (What is the allowed amount?): 600"
+    "Q3 (What is the paid amount?): 500"
+  LLM can now match "paid amount" → Q3 correctly.
+
+
+================================================================================
+CHANGE 6: graph_brain uses reasoning_llm (graph_brain.py)
+================================================================================
+
+Three places updated:
+  1. classifier.classify() — scenario fallback Top-5 → reasoning_llm
+  2. Pure LLM classification fallback (all 55) → reasoning_llm
+  3. engine.resolve_next_question() — branch matching + yes/no → reasoning_llm
+
+Auth handler node stays on fast LLM (simple conversation).
+
+
+================================================================================
+FILES CHANGED
+================================================================================
+
+model_plugins.py:
+  - Added make_langchain_llm_thinking() — enable_thinking=True, max_tokens=8192
+  - Existing make_langchain_llm() unchanged (thinking OFF)
+
+agent_local.py:
+  - ScenarioAgent: added _clarification_given param (default False)
+  - answer_received: validation uses reasoning_llm, lenient prompt, max 1 retry
+  - apply_correction: uses reasoning_llm, Q text in prompt, "DO NOT use current
+    scenario ID" rule, "extract from payer's exact words" rule
+
+graph_brain.py:
+  - Imported make_langchain_llm_thinking
+  - Added _get_reasoning_llm() helper
+  - classify_scenario_node: uses reasoning_llm for classifier + fallback
+  - question_flow_node: uses reasoning_llm for resolve_next_question
+
+UPDATES_4.txt:
+  - This file
+
+
+================================================================================
+                              END OF UPDATES_4
+================================================================================

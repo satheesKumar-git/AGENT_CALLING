@@ -1,0 +1,98 @@
+================================================================================
+         UPDATES_2 — CHANGELOG
+================================================================================
+
+================================================================================
+SUMMARY: 9 changes, 13 files modified, 3 new files, 1 new folder
+================================================================================
+
+1. GreetingAgent: uses common Q1, removed claim details
+2. AuthAgent: new inventory fields, dont-volunteer rule, common Q2
+3. WrapUpAgent: asks ending questions E1/E2/E3 from YAML
+4. Scenario classification: embedding first → LLM fallback
+5. New: scenario_classifier.py + embeddings/ folder
+6. scenario_engine.py: added get_name_to_id_map, get_common_question
+7. test_data.py: new provider/patient fields
+8. Config: model params moved to model_config.yaml, .env = URLs/secrets only
+9. Shell scripts: auto-download embedding model
+
+
+================================================================================
+CHANGE 1: GreetingAgent
+================================================================================
+BEFORE: Hardcoded claim#, DOS, patient, payer. Asked for status.
+AFTER:  Only patient name + DOS. Asks common Q1: "May I have your name?"
+        Does NOT volunteer claim number or other details.
+
+
+================================================================================
+CHANGE 2: AuthAgent
+================================================================================
+BEFORE: 4 patient + 4 claim fields. Hardcoded "ask for status" text.
+AFTER:  Provider auth (Facility, NPI, Tax ID, P10) + Patient (Name, DOB,
+        SSN, Member ID, Group, Address, Phone, DOS, Billed Amount).
+        Uses common Q2 from YAML. RULE: dont volunteer, only answer what asked.
+        Asks Q2 when payer says OK/verified. Skips Q2 if status already given.
+
+
+================================================================================
+CHANGE 3: WrapUpAgent
+================================================================================
+BEFORE: Summarize + goodbye. No ending questions.
+AFTER:  Asks E1 ("claim number?"), E2 ("reference number?"), E3 ("notes?")
+        from ending_questions.yaml BEFORE summarizing and saying goodbye.
+
+
+================================================================================
+CHANGE 4: Scenario Classification
+================================================================================
+BEFORE: LLM-only — all 55 scenarios sent to LLM, LLM picks one.
+AFTER:  Step 1: Embedding cosine similarity (all-MiniLM-L6-v2, <10ms)
+          If score >= 0.75 threshold → done, no LLM needed
+        Step 2: LLM fallback with Top-5 candidates (not all 55)
+        Step 3: Pure LLM fallback if classifier unavailable
+
+
+================================================================================
+CHANGE 5: New Files
+================================================================================
+scenario_classifier.py      — embedding + LLM fallback classification module
+embeddings/scenario_embeddings.npy — 55 pre-computed scenario vectors
+embeddings/scenarios.json   — 55 scenario display name labels
+
+
+================================================================================
+CHANGE 6: scenario_engine.py
+================================================================================
+ADDED: get_common_question(qid) — returns Q1/Q2 text from YAML
+ADDED: get_name_to_id_map() — "Claim Paid" → "claim_paid"
+
+
+================================================================================
+CHANGE 7: test_data.py
+================================================================================
+TEST_CLAIM: removed claim_number (payer tells us in ending Qs)
+TEST_PATIENT: added ssn, address, phone
+TEST_PROVIDER: added facility_name, p10_number
+
+
+================================================================================
+CHANGE 8: Config Cleanup
+================================================================================
+model_config.yaml: added embedding section, moved stt device/compute params
+model_config.py: added _apply_embedding(), updated _apply_stt()
+.env.local: stripped to URLs, secrets, ports, paths only
+.env.example: matches new .env.local
+requirements.txt: added sentence-transformers
+
+
+================================================================================
+CHANGE 9: Shell Scripts
+================================================================================
+run_e2e.sh: added download_models() — auto-downloads embedding model
+run_test_chat.sh: added embedding model + files check
+
+
+================================================================================
+                              END OF UPDATES_2
+================================================================================

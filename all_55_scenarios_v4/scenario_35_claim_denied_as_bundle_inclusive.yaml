@@ -1,0 +1,50 @@
+id: claim_denied_as_bundle_inclusive
+scenario_number: 35
+name: "Claim denied as Bundle/Inclusive"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Could you please let me know which CPT this line is bundled with?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Is an unbundling modifier already present on the claim?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What is the time limit to send a corrected claim?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "What is the Fax# or Mailing Address to send an appeal, if needed?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "Was this denial reviewed by our coding team?"
+    flow: yes_no
+    branches:
+      "yes": Q7
+      "no": Q9
+  Q7:
+    text: "Did the coding team confirm that modifier correction is needed?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    next: Q8
+  Q8:
+    text: "Based on coding feedback, what is the next actionable step?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    options: [Corrected Claim, Appeal, Write-off]
+    next: Q9
+  Q9:
+    text: "Send the claim to coding team to review"
+    flow: linear
+    condition: "If Q6 = No"
+    next: ENDING_QUESTIONS

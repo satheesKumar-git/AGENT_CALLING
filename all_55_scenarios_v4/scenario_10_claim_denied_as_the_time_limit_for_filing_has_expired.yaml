@@ -1,0 +1,100 @@
+id: claim_denied_as_the_time_limit_for_filing_has_expired
+scenario_number: 10
+name: "Claim denied as the time limit for filing has expired"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Please select the reason for claim denial"
+    flow: branching
+    options: [Timely Filing Expired, Timely Filing Expired Due to Incorrect Submission, Claim Rejected in Clearinghouse]
+    branches:
+      "Timely Filing Expired": Q3
+      "Timely Filing Expired Due to Incorrect Submission": Q3
+      "Claim Rejected in Clearinghouse": Q12
+  Q3:
+    text: "When was the claim submitted?"
+    flow: linear
+    condition: "If Q2 = Timely Filing Expired OR Timely Filing Expired Due to Incorrect Submission"
+    next: Q4
+  Q4:
+    text: "When was the claim received?"
+    flow: linear
+    condition: "If Q2 = Timely Filing Expired OR Timely Filing Expired Due to Incorrect Submission"
+    next: Q5
+  Q5:
+    text: "What is the timely filing limit (TFL)?"
+    flow: linear
+    condition: "If Q2 = Timely Filing Expired OR Timely Filing Expired Due to Incorrect Submission"
+    next: Q6
+  Q6:
+    text: "Was the claim received within the timely filing limit?"
+    flow: yes_no
+    condition: "If Q2 = Timely Filing Expired OR Timely Filing Expired Due to Incorrect Submission"
+    branches:
+      "yes": Q7
+      "no": Q9
+  Q7:
+    text: "Could you please send the claim back for reprocessing since it was received within TFL?"
+    flow: yes_no
+    condition: "If Q6 = Yes"
+    branches:
+      "yes": Q8
+      "no": ENDING_QUESTIONS
+  Q8:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "Check in the system if Proof of Timely Filing (POTF) is available"
+    flow: yes_no
+    condition: "If Q6 = No"
+    branches:
+      "yes": Q10
+      "no": ENDING_QUESTIONS
+  Q10:
+    text: "Can we appeal with POTF?"
+    flow: yes_no
+    condition: "If Q9 = Yes"
+    branches:
+      "yes": Q11
+      "no": ENDING_QUESTIONS
+  Q11:
+    text: "What is the Fax number or mailing address to send the appeal, and what is the appeal limit?"
+    flow: linear
+    condition: "If Q10 = Yes"
+    next: Q12
+  Q12:
+    text: "When was the claim rejected?"
+    flow: linear
+    condition: "If Q2 = Claim Rejected in Clearinghouse"
+    next: Q13
+  Q13:
+    text: "What was the rejection reason?"
+    flow: linear
+    condition: "If Q2 = Claim Rejected in Clearinghouse"
+    next: Q14
+  Q14:
+    text: "Was the claim corrected and resubmitted?"
+    flow: yes_no
+    condition: "If Q2 = Claim Rejected in Clearinghouse"
+    branches:
+      "yes": Q15
+      "no": Q16
+  Q15:
+    text: "When was it resubmitted?"
+    flow: linear
+    condition: "If Q14 = Yes"
+    next: Q16
+  Q16:
+    text: "Is it still within TFL?"
+    flow: linear
+    condition: "If Q14 = No"
+    next: ENDING_QUESTIONS

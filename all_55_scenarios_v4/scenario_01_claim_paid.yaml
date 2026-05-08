@@ -1,0 +1,151 @@
+id: claim_paid
+scenario_number: 1
+name: "Claim Paid"
+category: paid
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim processed?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What is the allowed amount?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the paid amount?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "What is the patient responsibility ?"
+    flow: linear
+    next: Q5
+  Q5:
+    text: "Is there any co-insurance? If yes, how much?"
+    flow: linear
+    next: Q6
+  Q6:
+    text: "Is there any co-pay? If yes, how much?"
+    flow: linear
+    next: Q7
+  Q7:
+    text: "Is there any deductible? If yes, how much?"
+    flow: linear
+    next: Q8
+  Q8:
+    text: "Is any sequestration applied? If yes, how much?"
+    flow: linear
+    next: Q9
+  Q9:
+    text: "Is this a full payment or partial payment?"
+    flow: linear
+    options: [Full, Partial]
+    next: Q10
+  Q10:
+    text: "Are there any adjustments or write-offs? If yes, what is the amount?"
+    flow: linear
+    next: Q11
+  Q11:
+    text: "What is the mode of payment? (Check / EFT / VCC)"
+    flow: linear
+    options: [Check, EFT, VCC]
+    next: Q12
+  Q12:
+    text: "When was the payment issued?"
+    flow: linear
+    next: Q13
+  Q13:
+    text: "If paid by check, what is the check number?"
+    flow: linear
+    condition: "If Q11 = Check"
+    next: Q14
+  Q14:
+    text: "When was the check cashed?"
+    flow: linear
+    condition: "If Q11 = Check"
+    next: Q15
+  Q15:
+    text: "Was the check payment single or bulk?"
+    flow: branching
+    condition: "If Q11 = Check"
+    options: [Single, Bulk]
+    branches:
+      "Single": Q26
+      "Bulk": Q16
+  Q16:
+    text: "What is the total bulk amount?"
+    flow: linear
+    condition: "If Q15 = Bulk"
+    next: Q17
+  Q17:
+    text: "If paid by EFT, what is EFT Number?"
+    flow: linear
+    condition: "If Q11 = EFT"
+    next: Q18
+  Q18:
+    text: "When was the EFT payment transferred?"
+    flow: linear
+    condition: "If Q11 = EFT"
+    next: Q19
+  Q19:
+    text: "When was the EFT cleared?"
+    flow: linear
+    condition: "If Q11 = EFT"
+    next: Q20
+  Q20:
+    text: "Was the EFT payment single or bulk?"
+    flow: branching
+    condition: "If Q11 = EFT"
+    options: [Single, Bulk]
+    branches:
+      "Single": Q28
+      "Bulk": Q21
+  Q21:
+    text: "What is the total bulk amount of EFT?"
+    flow: linear
+    condition: "If Q20 = Bulk"
+    next: Q22
+  Q22:
+    text: "If paid by VCC, what are the last four digits of the card?"
+    flow: linear
+    condition: "If Q11 = VCC"
+    next: Q23
+  Q23:
+    text: "When was the VCC payment transferred?"
+    flow: linear
+    condition: "If Q11 = VCC"
+    next: Q24
+  Q24:
+    text: "Was the VCC payment single or bulk?"
+    flow: branching
+    condition: "If Q11 = VCC"
+    options: [Single, Bulk]
+    branches:
+      "Single": Q28
+      "Bulk": Q25
+  Q25:
+    text: "What is the total amount of the VCC?"
+    flow: linear
+    condition: "If Q24 = Bulk"
+    next: Q26
+  Q26:
+    text: "What is the pay-to address?"
+    flow: linear
+    condition: "If Q11 = Check"
+    next: Q27
+  Q27:
+    text: "Has a stop payment request been initiated?"
+    flow: linear
+    condition: "If Q11 = Check"
+    next: Q28
+  Q28:
+    text: "Can I get a copy of the EOB?"
+    flow: linear
+    next: Q29
+  Q29:
+    text: "Can I get the copy of the canceled check"
+    flow: linear
+    condition: "If Q11 = Check"
+    next: ENDING_QUESTIONS

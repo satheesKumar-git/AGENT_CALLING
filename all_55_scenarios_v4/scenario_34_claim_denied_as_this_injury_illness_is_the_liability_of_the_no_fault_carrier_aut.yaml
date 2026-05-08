@@ -1,0 +1,75 @@
+id: claim_denied_as_this_injury_illness_is_the_liability_of_the_no_fault_carrier_aut
+scenario_number: 34
+name: "Claim denied as this injury/illness is the liability of the no-fault carrier/Auto insurance"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Could you please provide the No-Fault / Auto insurance carrier details?"
+    flow: yes_no
+    branches:
+      "yes": Q3
+      "no": Q10
+  Q3:
+    text: "Does the representative have the No-Fault / Auto carrier details?"
+    flow: yes_no
+    condition: "If Q2 = Yes"
+    branches:
+      "yes": Q4
+      "no": Q7
+  Q4:
+    text: "What is the name, policy ID, payer ID, and mailing address of the No-Fault / Auto insurance carrier?"
+    flow: linear
+    condition: "If Q3 = Yes"
+    next: Q5
+  Q5:
+    text: "Was the Auto insurance policy active on the Date of Service (DOS)?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q6
+      "no": Q10
+  Q6:
+    text: "If active, has the claim been resubmitted to the No-Fault / Auto payer?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "If the rep does not have Auto insurance details, check the system/patient history — was any Auto insurance found?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q8
+      "no": Q10
+  Q8:
+    text: "If yes, was the claim resubmitted to that payer after verifying eligibility?"
+    flow: linear
+    condition: "If Q7 = Yes"
+    next: Q9
+  Q9:
+    text: "If no Auto insurance information is available or inactive, was the claim released to the patient?"
+    flow: linear
+    condition: "If Q7 = No AND Q5 = No"
+    next: Q10
+  Q10:
+    text: "Is the submitted DX & CPT code related to an auto accident?"
+    flow: yes_no
+    branches:
+      "no": Q11
+      "yes": ENDING_QUESTIONS
+  Q11:
+    text: "Can the representative send the claim back for reprocessing since it’s not accident-related?"
+    flow: linear
+    condition: "If Q10 = No"
+    next: Q12
+  Q12:
+    text: "If the representative cannot reprocess, what is the appeal mailing address and fax?"
+    flow: linear
+    condition: "If Q10 = No AND Q11 = No"
+    next: ENDING_QUESTIONS

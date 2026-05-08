@@ -1,0 +1,50 @@
+# =============================================================================
+# Model IDs, parameters, and paths — single source of truth
+# =============================================================================
+# Loaded after .env.local: non-null values here override the same env vars.
+# Python code only reads os.environ; it does not embed model names.
+#
+# .env.local = URLs, secrets, ports (infra)
+# model_config.yaml = model IDs, params, thresholds (models)
+#
+# PLUG-IN / PLUG-OUT:
+#   To switch STT: change stt.backend (whisper → nemo → deepgram → ...)
+#   To switch TTS: change tts.backend (kokoro → hf → chatterbox → ...)
+#   To switch LLM: change llm.model_id (any OpenAI-compatible server)
+#   Zero code changes needed.
+# =============================================================================
+
+huggingface_hub:
+  hf_home: null
+  hub_cache: null
+
+llm:
+  enabled: true
+  openai_base_url: http://127.0.0.1:8000/v1
+  openai_api_key: not-needed
+  model_id: models/llm/Qwen/Qwen3-8B
+  huggingface_model_id: Qwen/Qwen3-8B
+  huggingface_revision: null
+
+stt:
+  # Backend: "whisper" (OpenAI-compatible server) or "nemo" (in-process GPU)
+  backend: nemo
+  # NeMo model ID (used when backend=nemo)
+  model_id: nvidia/parakeet-tdt-0.6b-v2
+  # Whisper model ID (used when backend=whisper, kept as fallback)
+  huggingface_model_id: Systran/faster-whisper-small.en
+  language: en
+  inference_device: cuda
+  compute_type: float16
+
+tts:
+  # Backend: "kokoro" (local GPU) or "hf" (HuggingFace API)
+  backend: kokoro
+  huggingface_model_id: facebook/mms-tts-eng
+  kokoro_voice: af_heart
+  kokoro_speed: 1.0
+
+embedding:
+  model_name: all-MiniLM-L6-v2
+  threshold: 0.75
+  top_k: 5

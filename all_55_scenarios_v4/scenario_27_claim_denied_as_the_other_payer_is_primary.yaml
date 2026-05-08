@@ -1,0 +1,53 @@
+id: claim_denied_as_the_other_payer_is_primary
+scenario_number: 27
+name: "Claim denied as the other payer is primary"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "Could you please tell me which insurance is the primary insurance?"
+    flow: linear
+    next: Q4
+  Q4:
+    text: "Does the representative have the primary insurance details?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": ENDING_QUESTIONS
+  Q5:
+    text: "What is the effective and termed date of the policy?"
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "Was the policy active on the Date of Service (DOS)?"
+    flow: linear
+    condition: "If Q5 provided"
+    next: Q7
+  Q7:
+    text: "What is the Policy ID, Payer ID, and Mailing Address of the primary insurance?"
+    flow: linear
+    condition: "If Q4 = Yes AND Q6 = Yes"
+    next: Q8
+  Q8:
+    text: "Could you please reprocess the claim since there is no active primary insurance?"
+    flow: yes_no
+    condition: "If Q4 = Yes AND Q6 = No"
+    branches:
+      "yes": Q9
+      "no": ENDING_QUESTIONS
+  Q9:
+    text: "What is the turnaround time (TAT) for reprocessing?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: ENDING_QUESTIONS

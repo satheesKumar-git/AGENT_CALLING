@@ -1,0 +1,584 @@
+================================================================================
+         VOCAL INTELLIGENCE HUB – EXECUTION FLOW (V2 - REFINED)
+================================================================================
+
+
+================================================================================
+0. SESSION MANAGEMENT (AgentSession Lifecycle)
+================================================================================
+
+- Single AgentSession per call
+- Only ONE agent is ACTIVE at any time
+- ACTIVATE agent:   session.update_agent(new_agent) — new agent receives STT stream
+- DEACTIVATE agent: Automatic when another agent is activated via tool return
+- Handoff is always done via tool return values (tool returns the next agent)
+
+LIFECYCLE DIAGRAM:
+─────────────────
+  Session Created
+       ↓
+  GreetingAgent ACTIVATED
+       ↓
+  (hand_to_auth — ALWAYS after greeting is done)
+  GreetingAgent DEACTIVATED → AuthAgent ACTIVATED
+       ↓
+  AuthAgent handles any auth questions (0 or more)
+  AuthAgent asks mandatory "What is your claim status?"
+  Payer answers
+       ↓
+  (claim_status_received tool returns ScenariosAgent)
+  AuthAgent DEACTIVATED → ScenariosAgent ACTIVATED
+       ↓
+  (answer_received tool detects Q/A+Q → returns UnexpectedAgent)
+  ScenariosAgent DEACTIVATED → UnexpectedAgent ACTIVATED
+       ↓
+  (payer_satisfied tool returns ScenariosAgent)
+  UnexpectedAgent DEACTIVATED → ScenariosAgent ACTIVATED
+       ↓
+  (answer_received → process_answer → scenario_complete → returns WrapUpAgent)
+  ScenariosAgent DEACTIVATED → WrapUpAgent ACTIVATED
+       ↓
+  (call_complete tool returns PostCallAgent)
+  WrapUpAgent DEACTIVATED → PostCallAgent ACTIVATED (silent)
+       ↓
+  Session Ends
+
+
+================================================================================
+1. VOICE INPUT & STT
+================================================================================
+
+Description:
+  The process starts when the payer speaks. The voice input is sent to the
+  LiveKit server. Inside the server, the STT (Speech-to-Text) model converts
+  the audio into text. This transcript is then pushed to whichever agent
+  is currently ACTIVE in the session.
+
+INPUT:
+  - Raw audio stream from payer's microphone
+
+OUTPUT:
+  {
+    "transcript": str,       # The converted text from payer's speech
+    "timestamp": float        # Time of the utterance
+  }
+
+
+================================================================================
+2. GREETING AGENT
+================================================================================
+
+Description:
+  The first agent activated when the session starts. It greets the payer
+  and handles the initial interaction. Once greeting is complete, it
+  ALWAYS hands off to AuthAgent — this handoff is mandatory, not
+  conditional on what the payer says.
+
+ACTIVATED BY: Session start (default first agent)
+DEACTIVATED BY: hand_to_auth tool returning AuthAgent
+
+INPUT:
+  {
+    "transcript": str         # Payer's spoken text from STT
+  }
+
+OUTPUT:
+  {
+    "greeting_response": str  # Agent's greeting message → sent to TTS → voice
+  }
+
+FLOW:
+  - Greet the payer
+  - Handle initial pleasantries
+  - Once greeting is done → ALWAYS trigger hand_to_auth
+    (This is not conditional — AuthAgent must always be activated
+     because "What is your claim status?" is a mandatory question)
+
+────────────────────────────────────────
+TOOL: hand_to_auth
+────────────────────────────────────────
+  Trigger:  Always — after greeting conversation is complete
+  Input:
+    {
+      "conversation_context": str   # Summary of greeting conversation so far
+    }
+  Output:
+    Returns AuthAgent
+  Effect:
+    GreetingAgent DEACTIVATED → AuthAgent ACTIVATED
+
+
+================================================================================
+3. AUTH AGENT + SCENARIO IDENTIFICATION
+================================================================================
+
+Description:
+  Handles payer authentication. Has access to all inventory data.
+  Has TWO responsibilities:
+    1. Answer any auth questions the payer asks (0 or more — we don't control this)
+    2. ALWAYS ask "What is your claim status?" — this is a MANDATORY question
+       from our side, not payer-initiated
+  Once the payer provides claim status, identifies the correct scenario.
+
+ACTIVATED BY: hand_to_auth tool (from GreetingAgent)
+DEACTIVATED BY: claim_status_received tool returning ScenariosAgent
+
+INPUT:
+  {
+    "transcript": str,            # Payer's spoken text from STT
+    "inventory_data": dict        # All available inventory/claim data
+  }
+
+OUTPUT:
+  {
+    "auth_response": str          # Agent's response → sent to TTS → voice
+  }
+
+FLOW:
+  1. Payer may ask auth questions (0 or more) → AuthAgent answers them
+  2. Once auth questions are done (or if none were asked):
+     → AuthAgent asks mandatory question: "What is your claim status?"
+  3. Payer provides claim status
+     → Triggers claim_status_received tool
+
+────────────────────────────────────────
+TOOL: claim_status_received
+────────────────────────────────────────
+  Trigger:  Once claim status is confirmed/received
+  Input:
+    {
+      "claim_id": str,            # The identified claim ID
+      "claim_status": str,        # Status of the claim
+      "payer_response": str       # Payer's last response text
+    }
+  Processing (Scenario Identification):
+    Method 1 — Embedding-Based Matching:
+      - Convert payer's claim status response into embeddings
+      - Perform similarity search against stored scenario YAML embeddings
+      - If similarity >= defined threshold → select that scenario
+
+    Method 2 — LLM-Based Selection (fallback):
+      - If no match meets threshold
+      - Retrieve Top-K similar scenarios
+      - Pass them to LLM
+      - LLM selects the most relevant scenario
+  Output:
+    {
+      "matched_scenario_id": str,  # ID of the matched scenario
+      "scenario_yaml": dict        # Full scenario YAML content
+    }
+    Returns ScenariosAgent(scenario_yaml)
+  Effect:
+    AuthAgent DEACTIVATED → ScenariosAgent ACTIVATED
+
+
+================================================================================
+4. SCENARIOS AGENT (Question Flow Engine)
+================================================================================
+
+Description:
+  Controls the full question flow for the identified scenario.
+  On activation, it asks the FIRST question from the matched scenario.yaml.
+  Every payer response is routed through the answer_received tool (gate).
+  Contains 2 tools: answer_received, process_answer.
+
+ACTIVATED BY: claim_status_received tool (from AuthAgent)
+              OR payer_satisfied tool (from UnexpectedAgent — re-activation)
+DEACTIVATED BY: answer_received tool returning UnexpectedAgent
+                OR process_answer tool returning WrapUpAgent
+
+INPUT:
+  {
+    "scenario_yaml": dict,        # Full scenario definition
+    "transcript": str             # Payer's spoken text from STT
+  }
+
+OUTPUT:
+  {
+    "question_text": str          # Next question to ask → sent to TTS → voice
+  }
+
+STATE (maintained internally):
+  {
+    "current_question_id": str,   # Which question we are on
+    "current_branch": str | null, # Which branch path (if branching scenario)
+    "conversation_summary": str,  # Running summary of the conversation
+    "held_answer_part": str | null # Answer portion held during side question
+  }
+
+
+────────────────────────────────────────
+TOOL: answer_received (GATE)
+────────────────────────────────────────
+  @function_tool() inside Scenarios Agent
+  NOT a separate agent — replaces the old Extract Agent
+
+  Trigger:  Every single payer response after a scenario question is asked.
+            This is the SINGLE DECISION POINT for all payer responses.
+
+  Input:
+    {
+      "payer_response": str,          # Raw text from STT
+      "current_question_id": str,     # Current scenario question ID
+      "conversation_summary": str     # Running conversation summary
+    }
+
+  Processing (3 Jobs):
+    Job 1 — CLASSIFY:
+      Determine if payer response contains:
+        "A"       → Only Answer
+        "A+Q"     → Answer + Question
+        "Q"       → Only Question
+        "unclear" → Cannot determine
+
+    Job 2 — SPLIT:
+      Separate the response into:
+        answer_part:   str | null   (the answer portion)
+        question_part: str | null   (the question portion)
+
+    Job 3 — ROUTE:
+      If classification = "A":
+        → Call process_answer tool (stay inside ScenariosAgent)
+      If classification = "A+Q" or "Q":
+        → Store answer_part (if any) in held_answer_part
+        → Return UnexpectedAgent
+        → ScenariosAgent DEACTIVATED → UnexpectedAgent ACTIVATED
+
+  Output:
+    {
+      "classification": "A" | "A+Q" | "Q" | "unclear",
+      "answer_part": str | null,
+      "question_part": str | null,
+      "route_to": "process_answer" | "unexpected_agent"
+    }
+
+
+────────────────────────────────────────
+TOOL: process_answer
+────────────────────────────────────────
+  @function_tool() inside Scenarios Agent
+
+  Trigger:  Called by answer_received when classification = "A"
+
+  Input:
+    {
+      "answer_part": str,             # The payer's answer text
+      "current_question_id": str,     # Current question being answered
+      "scenario_yaml": dict,          # Full scenario definition
+      "current_branch": str | null    # Current branch path if any
+    }
+
+  Processing:
+    Linear Flow:
+      → Return the next question in sequence
+
+    Branching Flow (Yes/No Type):
+      → Use regex to determine Yes or No
+      → Route to the corresponding branch question
+
+    Branching Flow (Free Text):
+      → LLM determines the correct branch
+      → Select the relevant branch question
+
+  Output:
+    {
+      "next_question_id": str | null,     # Next question ID (null if done)
+      "next_question_text": str | null,   # Next question text (null if done)
+      "scenario_complete": bool           # True if all questions done
+    }
+
+  If scenario_complete = true:
+    → Returns WrapUpAgent
+    → ScenariosAgent DEACTIVATED → WrapUpAgent ACTIVATED
+
+  If scenario_complete = false:
+    → ScenariosAgent asks the next_question_text → TTS → payer
+
+
+================================================================================
+5. UNEXPECTED ANSWER AGENT (Side Query Handler)
+================================================================================
+
+Description:
+  Handles payer's side questions that interrupt the main scenario flow.
+  Uses inventory data and conversation summary to generate answers.
+  DOES NOT evaluate or classify — only answers and hands back.
+
+ACTIVATED BY: answer_received tool (from ScenariosAgent) when classification = A+Q or Q
+DEACTIVATED BY: payer_satisfied tool returning ScenariosAgent
+
+INPUT:
+  {
+    "question_part": str,             # The side question extracted by answer_received
+    "inventory_data": dict,           # Available inventory/claim data
+    "conversation_summary": str       # Running conversation summary
+  }
+
+OUTPUT:
+  {
+    "side_answer": str                # Answer to payer's question → TTS → voice
+  }
+
+────────────────────────────────────────
+TOOL: payer_satisfied
+────────────────────────────────────────
+  Trigger:  After UnexpectedAgent answers the side question, hand back to
+            ScenariosAgent so the answer_received tool can evaluate the
+            next payer response.
+
+  Input:
+    {
+      "updated_conversation_summary": str  # Updated summary including side Q&A
+    }
+  Output:
+    Returns ScenariosAgent
+  Effect:
+    UnexpectedAgent DEACTIVATED → ScenariosAgent ACTIVATED
+    ScenariosAgent resumes — waits for next payer response, which will go
+    through answer_received tool again.
+
+
+================================================================================
+6. SIDE QUESTION LOOP (Corrected Flow)
+================================================================================
+
+  ScenariosAgent asks a scenario question
+       ↓
+  Payer responds
+       ↓
+  STT → transcript goes to ScenariosAgent (ACTIVE)
+       ↓
+  answer_received tool classifies:
+       ↓
+  ┌─── If A ──→ process_answer → next question (main flow)
+  │
+  └─── If A+Q / Q ──→ Returns UnexpectedAgent
+                        ScenariosAgent DEACTIVATED
+                        UnexpectedAgent ACTIVATED
+                              ↓
+                        UnexpectedAgent answers side question → TTS → payer
+                              ↓
+                        payer_satisfied → Returns ScenariosAgent
+                        UnexpectedAgent DEACTIVATED
+                        ScenariosAgent ACTIVATED
+                              ↓
+                        Payer responds again
+                              ↓
+                        STT → transcript goes to ScenariosAgent (ACTIVE)
+                              ↓
+                        answer_received tool classifies AGAIN:
+                              ↓
+                        ┌─── If A ──→ process_answer → next question
+                        │
+                        └─── If A+Q / Q ──→ UnexpectedAgent again (loop)
+
+  KEY POINT: Every payer response ALWAYS goes to ScenariosAgent first.
+  The answer_received tool is the SINGLE GATE that decides every time.
+  UnexpectedAgent NEVER evaluates — it only answers and hands back.
+
+
+================================================================================
+7. MAIN QUESTION LOOP
+================================================================================
+
+  ScenariosAgent asks first question from scenario.yaml
+       ↓
+  ┌──────────────────────────────────────────────────┐
+  │  Payer responds                                  │
+  │       ↓                                          │
+  │  STT → ScenariosAgent → answer_received tool     │
+  │       ↓                                          │
+  │  If A → process_answer                           │
+  │       ↓                                          │
+  │    next_question_text → TTS → payer              │
+  │       ↓                                          │
+  │  (loop back to top)                              │
+  │                                                  │
+  │  If A+Q / Q → UnexpectedAgent (side loop)        │
+  │       → resolves → back to ScenariosAgent        │
+  │       → answer_received evaluates next response  │
+  │       ↓                                          │
+  │  (loop back to top)                              │
+  └──────────────────────────────────────────────────┘
+       ↓
+  scenario_complete = true
+       ↓
+  process_answer returns WrapUpAgent
+
+
+================================================================================
+8. WRAP-UP AGENT
+================================================================================
+
+Description:
+  Generates a closing message and ends the conversation gracefully.
+
+ACTIVATED BY: process_answer tool (from ScenariosAgent) when scenario_complete = true
+DEACTIVATED BY: call_complete tool returning PostCallAgent
+
+INPUT:
+  {
+    "conversation_summary": str,      # Full conversation summary
+    "scenario_id": str                # Which scenario was executed
+  }
+
+OUTPUT:
+  {
+    "closing_message": str            # Farewell message → TTS → voice
+  }
+
+────────────────────────────────────────
+TOOL: call_complete
+────────────────────────────────────────
+  Trigger:  After closing message is delivered
+
+  Input:
+    {
+      "final_summary": str            # Complete call summary
+    }
+  Output:
+    Returns PostCallAgent
+  Effect:
+    WrapUpAgent DEACTIVATED → PostCallAgent ACTIVATED
+
+
+================================================================================
+9. POSTCALL AGENT (Silent)
+================================================================================
+
+Description:
+  Runs silently after the call ends. Logs call data, stores analytics,
+  triggers any post-call workflows. No TTS output.
+
+ACTIVATED BY: call_complete tool (from WrapUpAgent)
+DEACTIVATED BY: Session end
+
+INPUT:
+  {
+    "final_summary": str,             # Complete call summary
+    "scenario_id": str,               # Scenario that was executed
+    "call_metadata": {
+      "call_duration": float,         # Total call duration in seconds
+      "agent_transitions": list,      # List of agent handoffs
+      "side_questions_count": int,    # Number of side questions asked
+      "timestamp_start": str,         # Call start time
+      "timestamp_end": str            # Call end time
+    }
+  }
+
+OUTPUT:
+  {
+    "call_log": dict,                 # Structured call log for storage
+    "analytics_payload": dict         # Data for analytics/reporting
+  }
+
+Effect: Session ends after PostCallAgent completes.
+
+
+================================================================================
+10. FINAL OUTPUT PATH
+================================================================================
+
+  Any agent's text response → TTS (Text-to-Speech) → Voice → Payer's speaker
+
+
+================================================================================
+LOOP SUMMARY
+================================================================================
+
+1. MAIN FLOW LOOP
+   answer_received → process_answer → next question → repeat
+   Runs until all scenario questions are completed (scenario_complete = true)
+
+2. SIDE QUESTION LOOP
+   answer_received (A+Q/Q) → UnexpectedAgent answers → payer_satisfied
+   → back to ScenariosAgent → answer_received classifies again
+   Runs until payer response is classified as "A" (answer only)
+
+
+================================================================================
+FINAL FLOW SUMMARY (End-to-End)
+================================================================================
+
+  Voice Input
+  → LiveKit STT
+  → GreetingAgent (greets payer)
+  → hand_to_auth (ALWAYS) → AuthAgent
+  → AuthAgent handles auth questions (0 or more)
+  → AuthAgent asks mandatory "What is your claim status?"
+  → Payer answers → claim_status_received → Scenario Identified
+  → ScenariosAgent asks first question
+  → Payer responds
+
+  For every payer response:
+  → STT → ScenariosAgent → answer_received (SINGLE GATE)
+       If A     → process_answer → next question
+       If A+Q/Q → UnexpectedAgent → answer → payer_satisfied → ScenariosAgent
+
+  When scenario complete:
+  → WrapUpAgent → closing message → TTS
+  → PostCallAgent (silent logging)
+  → Session ends
+
+
+================================================================================
+COMPLETE INPUT/OUTPUT SCHEMA REFERENCE
+================================================================================
+
+AGENTS:
+───────
+GreetingAgent
+  IN:  { transcript: str }
+  OUT: { greeting_response: str }
+
+AuthAgent
+  IN:  { transcript: str, inventory_data: dict }
+  OUT: { auth_response: str }
+
+ScenariosAgent
+  IN:  { scenario_yaml: dict, transcript: str }
+  OUT: { question_text: str }
+  STATE: { current_question_id, current_branch, conversation_summary, held_answer_part }
+
+UnexpectedAgent
+  IN:  { question_part: str, inventory_data: dict, conversation_summary: str }
+  OUT: { side_answer: str }
+
+WrapUpAgent
+  IN:  { conversation_summary: str, scenario_id: str }
+  OUT: { closing_message: str }
+
+PostCallAgent
+  IN:  { final_summary: str, scenario_id: str, call_metadata: dict }
+  OUT: { call_log: dict, analytics_payload: dict }
+
+TOOLS:
+──────
+hand_to_auth
+  IN:  { conversation_context: str }
+  OUT: Returns AuthAgent
+
+claim_status_received
+  IN:  { claim_id: str, claim_status: str, payer_response: str }
+  OUT: { matched_scenario_id: str, scenario_yaml: dict } → Returns ScenariosAgent
+
+answer_received (GATE)
+  IN:  { payer_response: str, current_question_id: str, conversation_summary: str }
+  OUT: { classification: str, answer_part: str|null, question_part: str|null, route_to: str }
+
+process_answer
+  IN:  { answer_part: str, current_question_id: str, scenario_yaml: dict, current_branch: str|null }
+  OUT: { next_question_id: str|null, next_question_text: str|null, scenario_complete: bool }
+
+payer_satisfied
+  IN:  { updated_conversation_summary: str }
+  OUT: Returns ScenariosAgent
+
+call_complete
+  IN:  { final_summary: str }
+  OUT: Returns PostCallAgent
+
+
+================================================================================
+                              END OF DOCUMENT
+================================================================================

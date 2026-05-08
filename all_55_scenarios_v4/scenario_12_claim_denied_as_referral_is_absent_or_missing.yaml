@@ -1,0 +1,94 @@
+id: claim_denied_as_referral_is_absent_or_missing
+scenario_number: 12
+name: "Claim denied as referral is absent or missing"
+category: denied
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "Can I have the denial date?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "What plan does the patient have?"
+    flow: branching
+    options: [HMO - POS, PPO - EPO]
+    branches:
+      "HMO - POS": Q15
+      "PPO - EPO": Q15
+  Q3:
+    text: "If HMO/POS – Check in system if Referral# is available"
+    flow: linear
+    condition: "If Q2 = HMO-POS"
+    next: Q4
+  Q4:
+    text: "Is there any specific reason why referral was required for this claim?"
+    flow: linear
+    condition: "If Q2 = HMO-POS"
+    options: [Specialist visit, Procedure requires referral, Other]
+    next: Q5
+  Q5:
+    text: "If Referral# is available, can you please reprocess the claim using this Referral#?"
+    flow: yes_no
+    condition: "If Q3 = Yes"
+    branches:
+      "yes": Q6
+      "no": Q15
+  Q6:
+    text: "What is the turnaround time for reprocessing?"
+    flow: linear
+    condition: "If Q5 = Yes"
+    next: Q7
+  Q7:
+    text: "Do you have Referral# on file or is there any hospital claim billed on same DOS where referral# is present?"
+    flow: yes_no
+    condition: "If Q3 = No"
+    branches:
+      "yes": Q8
+      "no": Q15
+  Q8:
+    text: "Could you please use the same referral# and send the claim back for reprocessing?"
+    flow: yes_no
+    condition: "If Q7 = Yes"
+    branches:
+      "yes": Q9
+      "no": Q15
+  Q9:
+    text: "What is the turnaround time for reprocessing?"
+    flow: linear
+    condition: "If Q8 = Yes"
+    next: Q10
+  Q10:
+    text: "Could you please send the claim back for reprocessing since the plan does not require referral?"
+    flow: yes_no
+    condition: "If Q2 = HMO-POS AND Q3 = No AND Q7 = No"
+    branches:
+      "yes": Q11
+      "no": Q15
+  Q11:
+    text: "What is the turnaround time for reprocessing?"
+    flow: linear
+    condition: "If Q10 = Yes"
+    next: Q12
+  Q12:
+    text: "If PPO/EPO – Send the claim for reprocess"
+    flow: yes_no
+    condition: "If Q2 = PPO-EPO"
+    branches:
+      "yes": Q13
+      "no": Q15
+  Q13:
+    text: "What is the TAT for reprocessing?"
+    flow: linear
+    condition: "If Q12 = Yes"
+    next: Q14
+  Q14:
+    text: "If claim could not be reprocessed in any of the above paths, what is the Fax# or Mailing Address to send an appeal?"
+    flow: linear
+    condition: "If Q5 = No AND Q8 = No AND Q10 = No AND Q12 = No"
+    next: Q15
+  Q15:
+    text: "What is the time limit to send an appeal?"
+    flow: linear
+    next: ENDING_QUESTIONS

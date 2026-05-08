@@ -1,0 +1,71 @@
+id: claim_in_process
+scenario_number: 2
+name: "Claim In Process"
+category: in_process
+first_question: Q1
+common: common_questions.yaml
+ending: ending_questions.yaml
+questions:
+  Q1:
+    text: "When was the claim submitted?"
+    flow: linear
+    next: Q2
+  Q2:
+    text: "When was the claim received?"
+    flow: linear
+    next: Q3
+  Q3:
+    text: "What is the current claim status as per payer?"
+    flow: linear
+    options: [In Process, Pending Review, Awaiting Docs, Under Medical Review]
+    next: Q4
+  Q4:
+    text: "Is any additional information or documentation requested by the payer?"
+    flow: yes_no
+    branches:
+      "yes": Q5
+      "no": Q8
+  Q5:
+    text: "If yes, specify what documents or information are requested."
+    flow: linear
+    condition: "If Q4 = Yes"
+    next: Q6
+  Q6:
+    text: "Has the additional information been submitted?"
+    flow: yes_no
+    condition: "If Q4 = Yes"
+    branches:
+      "yes": Q7
+      "no": Q8
+  Q7:
+    text: "If yes, when was it submitted?"
+    flow: linear
+    condition: "If Q6 = Yes"
+    next: Q8
+  Q8:
+    text: "Any information requested from patient?"
+    flow: linear
+    next: Q9
+  Q9:
+    text: "Have you sent a letter to the patient? If yes, when did you send the letter?"
+    flow: linear
+    next: Q10
+  Q10:
+    text: "What is the expected turnaround time (TAT) for claim processing?"
+    flow: linear
+    next: Q11
+  Q11:
+    text: "Has the expected TAT been crossed?"
+    flow: yes_no
+    branches:
+      "yes": Q12
+      "no": Q13
+  Q12:
+    text: "If yes, what is the reason for delay in processing?"
+    flow: linear
+    condition: "If Q11 = Yes"
+    next: Q13
+  Q13:
+    text: "Expected date of claim resolution as per payer"
+    flow: linear
+    next: ENDING_QUESTIONS
